@@ -1,0 +1,114 @@
+@import "tailwindcss";
+@import "@fontsource/plus-jakarta-sans/400.css";
+@import "@fontsource/plus-jakarta-sans/500.css";
+@import "@fontsource/plus-jakarta-sans/600.css";
+@import "@fontsource/plus-jakarta-sans/700.css";
+@import "@fontsource/jetbrains-mono/400.css";
+@import "@fontsource/jetbrains-mono/500.css";
+@import "@fontsource/jetbrains-mono/600.css";
+@import "@fontsource/jetbrains-mono/700.css";
+
+@theme {
+	--font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+	--font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+	--bg-canvas: #faf8f4;
+	--bg-surface: #ffffff;
+	--bg-subtle: #f2eee6;
+	--border-default: #d8d1c5;
+	--border-strong: #9c9284;
+	--ink-primary: #1a1714;
+	--ink-muted: #575049;
+	--brand-primary: #9f1d22;
+	--brand-primary-hover: #81161a;
+	--brand-primary-text: #9f1d22;
+	--brand-tint: #fdecec;
+	--accent-profit: #15653b;
+	--accent-profit-hover: #104f2e;
+	--accent-profit-text: #15653b;
+	--accent-tint: #e8f5ee;
+	--warn-text: #8a4b06;
+	--warn-bg: #fef3c7;
+	--warn-border: #d99b26;
+	--danger-text: #9f1d22;
+	--danger-bg: #fdecec;
+}
+
+html.dark {
+	--bg-canvas: #141311;
+	--bg-surface: #1e1c19;
+	--bg-subtle: #2a2723;
+	--border-default: #433e38;
+	--border-strong: #6e675e;
+	--ink-primary: #f5f2eb;
+	--ink-muted: #b5aea4;
+	--brand-primary: #b91c1c;
+	--brand-primary-hover: #991b1b;
+	--brand-primary-text: #f87171;
+	--brand-tint: #351b1b;
+	--accent-profit: #15803d;
+	--accent-profit-hover: #166534;
+	--accent-profit-text: #4ade80;
+	--accent-tint: #152e20;
+	--warn-text: #fbbf24;
+	--warn-bg: #332611;
+	--warn-border: #a16207;
+	--danger-text: #f87171;
+	--danger-bg: #351b1b;
+}
+
+@layer base {
+	html {
+		background-color: var(--bg-canvas);
+		color: var(--ink-primary);
+		font-family: var(--font-sans);
+	}
+
+	body {
+		min-height: 100dvh;
+		background-color: var(--bg-canvas);
+		color: var(--ink-primary);
+		overflow-x: clip;
+	}
+
+	a[href],
+	button:not(:disabled),
+	summary,
+	select:not(:disabled),
+	label[for],
+	input[type="checkbox"]:not(:disabled),
+	input[type="radio"]:not(:disabled) {
+		cursor: pointer;
+	}
+
+	button:disabled,
+	input:disabled,
+	select:disabled,
+	textarea:disabled {
+		cursor: not-allowed;
+		opacity: 0.55;
+	}
+
+	:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+		outline: 2px solid var(--brand-primary);
+		outline-offset: 2px;
+	}
+}
+
+.font-num {
+	font-family: var(--font-mono);
+	font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
+	}
+}
