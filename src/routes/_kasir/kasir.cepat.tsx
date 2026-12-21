@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import {
 	ArrowLeftRight,
 	Camera,
@@ -312,33 +312,41 @@ function KasirCepatPage() {
 						/>
 					</div>
 
-					<Button
-						variant="primary"
-						disabled={busy || !kulakanTotal}
-						onClick={() =>
-							void runAction(async () => {
-								const res = await createQuickPurchaseFn({
-									data: {
-										totalInvoiceIdr: kulakanTotal.replace(/[^0-9]/g, ""),
-										paymentType: kulakanPayType,
-										walletCode:
-											kulakanPayType === "CASH_WALLET"
-												? kulakanWallet
-												: undefined,
-										supplierId: kulakanSupplierId || null,
-										receiptDataUrl: kulakanPhoto,
-										notes: kulakanNotes,
-									},
-								});
-								setKulakanTotal("");
-								setKulakanNotes("");
-								setKulakanPhoto(null);
-								return `Kulakan cepat ${res.invoiceNo} tersimpan. Rincian SKU dapat dilengkapi di menu Kulakan.`;
-							})
-						}
-					>
-						Simpan Kulakan Cepat
-					</Button>
+					<div className="flex flex-wrap items-center gap-2">
+						<Button
+							variant="primary"
+							disabled={busy || !kulakanTotal}
+							onClick={() =>
+								void runAction(async () => {
+									const res = await createQuickPurchaseFn({
+										data: {
+											totalInvoiceIdr: kulakanTotal.replace(/[^0-9]/g, ""),
+											paymentType: kulakanPayType,
+											walletCode:
+												kulakanPayType === "CASH_WALLET"
+													? kulakanWallet
+													: undefined,
+											supplierId: kulakanSupplierId || null,
+											receiptDataUrl: kulakanPhoto,
+											notes: kulakanNotes,
+										},
+									});
+									setKulakanTotal("");
+									setKulakanNotes("");
+									setKulakanPhoto(null);
+									return `Kulakan cepat ${res.invoiceNo} tersimpan. Buka menu Stok & Kulakan untuk melengkapi rincian SKU agar stok langsung bertambah.`;
+								})
+							}
+						>
+							Simpan Kulakan Cepat
+						</Button>
+						<Link
+							to="/kasir/stok"
+							className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
+						>
+							Buka Rinci SKU &amp; Stok
+						</Link>
+					</div>
 				</Card>
 			) : null}
 

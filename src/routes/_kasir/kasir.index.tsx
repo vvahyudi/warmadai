@@ -2,14 +2,16 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
 	CheckCircle2,
+	LayoutGrid,
 	Minus,
 	Plus,
 	Search,
 	ShoppingCart,
 	Trash2,
 	UserPlus,
+	X,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Modal } from "#/components/Modal";
 import {
 	Button,
@@ -21,7 +23,7 @@ import {
 	LoadingPanel,
 	StatusBadge,
 } from "#/components/ui";
-import { formatIdrString } from "#/lib/format";
+import { createUuid, formatIdrString } from "#/lib/format";
 import {
 	enqueueOfflineTx,
 	loadCatalogSnapshotOffline,
@@ -49,11 +51,19 @@ interface CartItem {
 }
 
 type CatalogBundle = Awaited<ReturnType<typeof getCatalogBundleFn>>;
+type KasirTab = "QUICK_PAD" | "ALL" | (string & {});
+
+const KASIR_VIEW_STORAGE_KEY = "warmadai_kasir_view";
 
 function KasirPosPage() {
 	const queryClient = useQueryClient();
+	const searchInputRef = useRef<HTMLInputElement>(null);
 	const [search, setSearch] = useState("");
-	const [selectedCategoryId, setSelectedCategoryId] = useState<string>("ALL");
+	const [activeTab, setActiveTab] = useState<KasirTab>(() => {
+		if (typeof window === "undefined") return "QUICK_PAD";
+		const saved = window.localStorage.getItem(KASIR_VIEW_STORAGE_KEY);
+		return saved === "ALL" || saved === "QUICK_PAD" ? saved : "QUICK_PAD";
+	});
 	const [pricingTier, setPricingTier] = useState<"REGULAR" | "MEMBER">(
 		"REGULAR",
 	);
@@ -110,30 +120,134 @@ function KasirPosPage() {
 
 	const activeShift = shiftData?.activeShift;
 
+	const activeProducts = useMemo(
+		() => (catalog?.products ?? []).filter((p) => p.isActive),
+		[catalog],
+	);
+
 	const productById = useMemo(
 		() => new Map((catalog?.products ?? []).map((p) => [p.id, p])),
 		[catalog],
 	);
 
+	const categoryNameById = useMemo(
+		() => new Map((catalog?.categories ?? []).map((c) => [c.id, c.name])),
+		[catalog],
+	);
+
+	const productCountByCategory = useMemo(() => {
+		const counts = new Map<string, number>();
+		for (const p of activeProducts) {
+			if (!p.categoryId) continue;
+			counts.set(p.categoryId, (counts.get(p.categoryId) ?? 0) + 1);
+		}
+		return counts;
+	}, [activeProducts]);
+
+	const hasQuickPads = (catalog?.quickPads.length ?? 0) > 0;
+	const effectiveTab: KasirTab =
+		activeTab === "QUICK_PAD" && !hasQuickPads ? "ALL" : activeTab;
+	const isSearching = search.trim().length > 0;
+
+	const selectTab = (nextTab: KasirTab) => {
+		setActiveTab(nextTab);
+		if (search.trim().length > 0) {
+			setSearch("");
+		}
+		if (
+			typeof window !== "undefined" &&
+			(nextTab === "QUICK_PAD" || nextTab === "ALL")
+		) {
+			window.localStorage.setItem(KASIR_VIEW_STORAGE_KEY, nextTab);
+		}
+	};
+
+	useEffect(() => {
+		const onKeyDown = (event: KeyboardEvent) => {
+			if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) {
+				return;
+			}
+			const target = event.target as HTMLElement | null;
+			const tag = target?.tagName;
+			if (
+				tag === "INPUT" ||
+				tag === "TEXTAREA" ||
+				tag === "SELECT" ||
+				target?.isContentEditable
+			) {
+				return;
+			}
+			event.preventDefault();
+			searchInputRef.current?.focus();
+		};
+		window.addEventListener("keydown", onKeyDown);
+		return () => window.removeEventListener("keydown", onKeyDown);
+	}, []);
+
 	const filteredProducts = useMemo(() => {
 		const q = search.trim().toLowerCase();
-		return (catalog?.products ?? []).filter((p) => {
-			if (!p.isActive) return false;
-			if (selectedCategoryId !== "ALL" && p.categoryId !== selectedCategoryId) {
-				return false;
+		return activeProducts.filter((p) => {
+			if (q) {
+				const unitBarcodeMatch = p.units.some((u) =>
+					(u.barcode ?? "").toLowerCase().includes(q),
+				);
+				const catName = (
+					(p.categoryId ? categoryNameById.get(p.categoryId) : "") ?? ""
+				).toLowerCase();
+				return (
+					p.name.toLowerCase().includes(q) ||
+					p.skuCode.toLowerCase().includes(q) ||
+					(p.barcode ?? "").toLowerCase().includes(q) ||
+					unitBarcodeMatch ||
+					catName.includes(q)
+				);
 			}
-			if (!q) return true;
-			const unitBarcodeMatch = p.units.some((u) =>
-				(u.barcode ?? "").toLowerCase().includes(q),
-			);
-			return (
-				p.name.toLowerCase().includes(q) ||
-				p.skuCode.toLowerCase().includes(q) ||
-				(p.barcode ?? "").toLowerCase().includes(q) ||
-				unitBarcodeMatch
-			);
+			if (effectiveTab === "ALL" || effectiveTab === "QUICK_PAD") {
+				return true;
+			}
+			return p.categoryId === effectiveTab;
 		});
-	}, [catalog, search, selectedCategoryId]);
+	}, [activeProducts, categoryNameById, search, effectiveTab]);
+
+	const cartUnitQtyMap = useMemo(() => {
+		const map = new Map<string, bigint>();
+		for (const item of cart) {
+			if (!item.isBulkRupiah) {
+				const k = `${item.productId}:${item.productUnitId}`;
+				map.set(k, (map.get(k) ?? 0n) + item.qtyUnitMilli);
+			}
+		}
+		return map;
+	}, [cart]);
+
+	const cartBulkPresetCountMap = useMemo(() => {
+		const map = new Map<string, number>();
+		for (const item of cart) {
+			if (!item.isBulkRupiah || !item.customRupiahIdr) continue;
+			const parts = item.key.split(":bulk:");
+			const presetStr = parts[1];
+			if (!presetStr) continue;
+			const presetIdr = BigInt(presetStr);
+			if (presetIdr > 0n) {
+				const k = `${item.productId}:${presetStr}`;
+				map.set(
+					k,
+					(map.get(k) ?? 0) + Number(item.customRupiahIdr / presetIdr),
+				);
+			}
+		}
+		return map;
+	}, [cart]);
+
+	const cartBulkCountMap = useMemo(() => {
+		const map = new Map<string, number>();
+		for (const item of cart) {
+			if (item.isBulkRupiah) {
+				map.set(item.productId, (map.get(item.productId) ?? 0) + 1);
+			}
+		}
+		return map;
+	}, [cart]);
 
 	const addUnitToCart = (
 		product: CatalogBundle["products"][number],
@@ -292,7 +406,7 @@ function KasirPosPage() {
 			return;
 		}
 
-		const clientTxId = crypto.randomUUID();
+		const clientTxId = createUuid();
 		const payload = {
 			shiftId: activeShift?.id,
 			customerId: selectedCustomerId || null,
@@ -758,185 +872,343 @@ function KasirPosPage() {
 			) : null}
 
 			<div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-				<section className="space-y-4 lg:col-span-8">
-					<div>
-						<div className="flex items-center justify-between gap-2">
-							<h1 className="text-lg font-bold text-[var(--ink-primary)]">
-								Quick-Pad 1-Tap ({catalog.quickPads.length})
-							</h1>
-							<span className="text-xs text-[var(--ink-muted)]">
-								Ketuk langsung masuk keranjang
-							</span>
-						</div>
-
-						{catalog.quickPads.length === 0 ? (
-							<EmptyPanel
-								title="Quick-Pad belum diatur"
-								description="Atur hingga 30 produk paling laris dari Mode Juragan > Katalog agar kasir bisa 1-tap checkout."
-							/>
-						) : (
-							<div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
-								{catalog.quickPads.map((qp) => {
-									const prod = productById.get(qp.productId);
-									const unit = prod?.units.find(
-										(u) => u.id === qp.productUnitId,
-									);
-									const displayPrice =
-										qp.presetMode === "BULK_RUPIAH" && qp.presetRupiahIdr
-											? formatIdrString(qp.presetRupiahIdr)
-											: unit
-												? formatIdrString(
-														pricingTier === "MEMBER" && unit.priceMemberIdr
-															? unit.priceMemberIdr
-															: unit.priceRegularIdr,
-													)
-												: "-";
-
-									return (
-										<button
-											key={qp.id}
-											type="button"
-											onClick={() => handleQuickPadTap(qp)}
-											className="flex min-h-20 flex-col justify-between rounded-[10px] border border-[var(--border-strong)] bg-[var(--bg-surface)] p-3 text-left transition-colors hover:border-[var(--brand-primary)] hover:bg-[var(--brand-tint)]/40 active:scale-[0.98]"
-										>
-											<span className="line-clamp-2 text-sm font-bold leading-snug text-[var(--ink-primary)]">
-												{qp.label}
-											</span>
-											<div className="mt-1.5 flex items-baseline justify-between gap-1">
-												<span className="font-num text-sm font-bold text-[var(--brand-primary-text)]">
-													{displayPrice}
-												</span>
-												{prod?.isLowStock ? (
-													<span className="text-[11px] font-semibold text-[var(--warn-text)]">
-														Tipis
-													</span>
-												) : null}
-											</div>
-										</button>
-									);
-								})}
-							</div>
-						)}
+				<section className="min-w-0 space-y-3 lg:col-span-8">
+					<div className="flex flex-wrap items-baseline justify-between gap-2">
+						<h1 className="text-lg font-bold text-[var(--ink-primary)]">
+							Kasir Penjualan
+						</h1>
+						<span className="text-xs text-[var(--ink-muted)]">
+							Ketik cari barang kapan saja atau pindah tab Quick-Pad &amp;
+							Kategori
+						</span>
 					</div>
 
-					<Card className="space-y-3">
-						<div className="flex flex-col gap-2 sm:flex-row">
-							<div className="relative flex-1">
-								<Search
-									className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]"
-									aria-hidden="true"
-								/>
-								<label htmlFor="pos-search" className="sr-only">
-									Cari produk atau scan barcode
-								</label>
-								<input
-									id="pos-search"
-									type="search"
-									value={search}
-									onChange={(e) => setSearch(e.target.value)}
-									onKeyDown={(e) => {
-										if (e.key === "Enter") {
-											e.preventDefault();
-											handleBarcodeEnter();
-										}
+					<div className="space-y-2.5 rounded-[10px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-3">
+						<div className="relative">
+							<Search
+								className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]"
+								aria-hidden="true"
+							/>
+							<label htmlFor="pos-search" className="sr-only">
+								Cari produk, SKU, kategori, atau scan barcode
+							</label>
+							<input
+								ref={searchInputRef}
+								id="pos-search"
+								type="text"
+								value={search}
+								onChange={(e) => setSearch(e.target.value)}
+								onKeyDown={(e) => {
+									if (e.key === "Enter") {
+										e.preventDefault();
+										handleBarcodeEnter();
+									} else if (e.key === "Escape" && search) {
+										e.preventDefault();
+										setSearch("");
+									}
+								}}
+								placeholder="Cari barang, SKU, atau barcode..."
+								className={`${inputClass} pl-9 ${search ? "pr-12" : ""}`}
+							/>
+							{search ? (
+								<button
+									type="button"
+									onClick={() => {
+										setSearch("");
+										searchInputRef.current?.focus();
 									}}
-									placeholder="Cari nama barang, SKU, atau scan barcode (Enter)..."
-									className={`${inputClass} pl-9`}
-								/>
-							</div>
+									aria-label="Hapus pencarian"
+									className="absolute top-1/2 right-1 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
+								>
+									<X className="h-4 w-4" aria-hidden="true" />
+								</button>
+							) : null}
 						</div>
 
-						<div className="flex flex-wrap gap-1.5">
+						<fieldset
+							aria-label="Pilih tampilan barang"
+							className="flex min-w-0 gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
+						>
 							<button
 								type="button"
-								onClick={() => setSelectedCategoryId("ALL")}
-								aria-pressed={selectedCategoryId === "ALL"}
-								className={`min-h-10 rounded-lg border px-3 text-xs font-semibold ${
-									selectedCategoryId === "ALL"
+								onClick={() => selectTab("QUICK_PAD")}
+								aria-pressed={!isSearching && effectiveTab === "QUICK_PAD"}
+								className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-bold transition-colors ${
+									!isSearching && effectiveTab === "QUICK_PAD"
 										? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white"
-										: "border-[var(--border-default)] bg-[var(--bg-subtle)] text-[var(--ink-primary)]"
+										: "border-[var(--border-strong)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] hover:border-[var(--brand-primary)]"
 								}`}
 							>
-								Semua ({catalog.products.length})
+								<LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+								<span>Quick-Pad ({catalog.quickPads.length})</span>
 							</button>
-							{catalog.categories.map((cat) => (
+
+							<button
+								type="button"
+								onClick={() => selectTab("ALL")}
+								aria-pressed={!isSearching && effectiveTab === "ALL"}
+								className={`inline-flex min-h-11 shrink-0 items-center rounded-lg border px-3 text-xs font-semibold transition-colors ${
+									!isSearching && effectiveTab === "ALL"
+										? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white"
+										: "border-[var(--border-default)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] hover:border-[var(--border-strong)]"
+								}`}
+							>
+								Semua ({activeProducts.length})
+							</button>
+
+							{catalog.categories.map((cat) => {
+								const count = productCountByCategory.get(cat.id) ?? 0;
+								return (
+									<button
+										key={cat.id}
+										type="button"
+										onClick={() => selectTab(cat.id)}
+										aria-pressed={!isSearching && effectiveTab === cat.id}
+										className={`inline-flex min-h-11 shrink-0 items-center rounded-lg border px-3 text-xs font-semibold transition-colors ${
+											!isSearching && effectiveTab === cat.id
+												? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white"
+												: "border-[var(--border-default)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] hover:border-[var(--border-strong)]"
+										}`}
+									>
+										{cat.name} ({count})
+									</button>
+								);
+							})}
+						</fieldset>
+					</div>
+
+					{!isSearching && effectiveTab === "QUICK_PAD" ? (
+						<div className="space-y-2.5">
+							<div className="flex flex-wrap items-center justify-between gap-2">
+								<p className="text-xs font-semibold text-[var(--ink-muted)]">
+									Quick-Pad 1-Tap: ketuk langsung masuk keranjang
+								</p>
 								<button
-									key={cat.id}
 									type="button"
-									onClick={() => setSelectedCategoryId(cat.id)}
-									aria-pressed={selectedCategoryId === cat.id}
-									className={`min-h-10 rounded-lg border px-3 text-xs font-semibold ${
-										selectedCategoryId === cat.id
-											? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white"
-											: "border-[var(--border-default)] bg-[var(--bg-subtle)] text-[var(--ink-primary)]"
-									}`}
+									onClick={() => selectTab("ALL")}
+									className="min-h-9 rounded-md px-2 text-xs font-bold text-[var(--brand-primary-text)] hover:bg-[var(--brand-tint)]"
 								>
-									{cat.name}
+									Lihat semua barang ({activeProducts.length})
 								</button>
-							))}
-						</div>
+							</div>
 
-						<div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-							{filteredProducts.map((product) => (
-								<div
-									key={product.id}
-									className="flex flex-col justify-between gap-2.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-canvas)] p-3"
-								>
-									<div className="flex items-start justify-between gap-2">
-										<div className="min-w-0">
-											<p className="font-bold text-[var(--ink-primary)]">
-												{product.name}
-											</p>
-											<p className="font-num text-xs text-[var(--ink-muted)]">
-												Stok: {product.tierBreakdownText} (
-												{product.stockQtyDisplay})
-											</p>
-										</div>
-										{product.isLowStock ? (
-											<StatusBadge tone="warn">Menipis</StatusBadge>
-										) : null}
-									</div>
+							{catalog.quickPads.length === 0 ? (
+								<EmptyPanel
+									title="Quick-Pad belum diatur"
+									description="Atur hingga 30 produk paling laris dari Mode Juragan > Katalog agar kasir bisa 1-tap checkout."
+									action={
+										<Button
+											variant="secondary"
+											size="sm"
+											onClick={() => selectTab("ALL")}
+										>
+											Buka Semua Barang
+										</Button>
+									}
+								/>
+							) : (
+								<div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
+									{catalog.quickPads.map((qp) => {
+										const prod = productById.get(qp.productId);
+										const unit = prod?.units.find(
+											(u) => u.id === qp.productUnitId,
+										);
+										const displayPrice =
+											qp.presetMode === "BULK_RUPIAH" && qp.presetRupiahIdr
+												? formatIdrString(qp.presetRupiahIdr)
+												: unit
+													? formatIdrString(
+															pricingTier === "MEMBER" && unit.priceMemberIdr
+																? unit.priceMemberIdr
+																: unit.priceRegularIdr,
+														)
+													: "-";
+										const inCartUnits =
+											qp.presetMode === "BULK_RUPIAH" && qp.presetRupiahIdr
+												? (cartBulkPresetCountMap.get(
+														`${qp.productId}:${qp.presetRupiahIdr}`,
+													) ?? 0)
+												: Number(
+														cartUnitQtyMap.get(
+															`${qp.productId}:${qp.productUnitId}`,
+														) ?? 0n,
+													) / 1000;
 
-									<div className="flex flex-wrap gap-1.5">
-										{product.units
-											.filter((u) => u.isSellable)
-											.map((u) => {
-												const price =
-													pricingTier === "MEMBER" && u.priceMemberIdr
-														? u.priceMemberIdr
-														: u.priceRegularIdr;
-												return (
-													<button
-														key={u.id}
-														type="button"
-														onClick={() => addUnitToCart(product, u)}
-														className="min-h-11 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-left text-xs font-semibold text-[var(--ink-primary)] hover:border-[var(--brand-primary)]"
-													>
-														<span>+ {u.unitName}</span>{" "}
-														<span className="font-num text-[var(--brand-primary-text)]">
-															{formatIdrString(price)}
-														</span>
-													</button>
-												);
-											})}
-
-										{product.productType === "BULK_CURAH" ? (
+										return (
 											<button
+												key={qp.id}
 												type="button"
-												onClick={() => {
-													setBulkModalProduct(product);
-													setBulkNominalInput("10000");
-												}}
-												className="min-h-11 rounded-lg border border-[var(--accent-profit)] bg-[var(--accent-tint)] px-2.5 py-1.5 text-xs font-bold text-[var(--accent-profit-text)]"
+												onClick={() => handleQuickPadTap(qp)}
+												className="flex min-h-20 flex-col justify-between rounded-[10px] border border-[var(--border-strong)] bg-[var(--bg-surface)] p-3 text-left transition-colors hover:border-[var(--brand-primary)] hover:bg-[var(--brand-tint)]/40 active:scale-[0.98]"
 											>
-												Curah Rp
+												<div className="flex items-start justify-between gap-1.5">
+													<span className="line-clamp-2 text-sm font-bold leading-snug text-[var(--ink-primary)]">
+														{qp.label}
+													</span>
+													{inCartUnits > 0 ? (
+														<span className="font-num shrink-0 rounded-md bg-[var(--accent-profit)] px-1.5 py-0.5 text-[11px] font-bold text-white">
+															x{inCartUnits}
+														</span>
+													) : null}
+												</div>
+												<div className="mt-1.5 flex items-baseline justify-between gap-1">
+													<span className="font-num text-sm font-bold text-[var(--brand-primary-text)]">
+														{displayPrice}
+													</span>
+													{prod?.isLowStock ? (
+														<span className="text-[11px] font-semibold text-[var(--warn-text)]">
+															Tipis
+														</span>
+													) : null}
+												</div>
 											</button>
-										) : null}
-									</div>
+										);
+									})}
 								</div>
-							))}
+							)}
 						</div>
-					</Card>
+					) : (
+						<div className="space-y-2.5">
+							<div className="flex flex-wrap items-center justify-between gap-2">
+								<p className="text-xs font-semibold text-[var(--ink-muted)]">
+									{isSearching
+										? `Hasil pencarian "${search.trim()}" dari seluruh katalog (${filteredProducts.length} barang)`
+										: effectiveTab === "ALL"
+											? `Menampilkan semua barang (${filteredProducts.length})`
+											: `Kategori ${categoryNameById.get(effectiveTab) ?? ""} (${filteredProducts.length} barang)`}
+								</p>
+								{isSearching ? (
+									<button
+										type="button"
+										onClick={() => {
+											setSearch("");
+											searchInputRef.current?.focus();
+										}}
+										className="min-h-9 rounded-md px-2 text-xs font-bold text-[var(--brand-primary-text)] hover:bg-[var(--brand-tint)]"
+									>
+										Reset pencarian
+									</button>
+								) : hasQuickPads ? (
+									<button
+										type="button"
+										onClick={() => selectTab("QUICK_PAD")}
+										className="inline-flex min-h-9 items-center gap-1 rounded-md px-2 text-xs font-bold text-[var(--brand-primary-text)] hover:bg-[var(--brand-tint)]"
+									>
+										<LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+										Ke Quick-Pad
+									</button>
+								) : null}
+							</div>
+
+							{filteredProducts.length === 0 ? (
+								<EmptyPanel
+									title={
+										isSearching
+											? `Barang "${search.trim()}" tidak ditemukan`
+											: "Belum ada barang di kategori ini"
+									}
+									description={
+										isSearching
+											? "Periksa ejaan nama barang, SKU, atau kode barcode lalu coba lagi."
+											: "Pilih kategori lain atau buka semua barang untuk melanjutkan transaksi."
+									}
+									action={
+										<Button
+											variant="secondary"
+											size="sm"
+											onClick={() => {
+												setSearch("");
+												selectTab("ALL");
+											}}
+										>
+											{isSearching
+												? "Hapus Pencarian"
+												: "Tampilkan Semua Barang"}
+										</Button>
+									}
+								/>
+							) : (
+								<div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+									{filteredProducts.map((product) => {
+										const bulkInCart = cartBulkCountMap.get(product.id) ?? 0;
+										return (
+											<div
+												key={product.id}
+												className="flex flex-col justify-between gap-2.5 rounded-[10px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-3"
+											>
+												<div className="flex items-start justify-between gap-2">
+													<div className="min-w-0">
+														<p className="font-bold text-[var(--ink-primary)]">
+															{product.name}
+														</p>
+														<p className="font-num text-xs text-[var(--ink-muted)]">
+															Stok: {product.tierBreakdownText} (
+															{product.stockQtyDisplay})
+														</p>
+													</div>
+													{product.isLowStock ? (
+														<StatusBadge tone="warn">Menipis</StatusBadge>
+													) : null}
+												</div>
+
+												<div className="flex flex-wrap gap-1.5">
+													{product.units
+														.filter((u) => u.isSellable)
+														.map((u) => {
+															const price =
+																pricingTier === "MEMBER" && u.priceMemberIdr
+																	? u.priceMemberIdr
+																	: u.priceRegularIdr;
+															const qtyInCart =
+																Number(
+																	cartUnitQtyMap.get(`${product.id}:${u.id}`) ??
+																		0n,
+																) / 1000;
+															return (
+																<button
+																	key={u.id}
+																	type="button"
+																	onClick={() => addUnitToCart(product, u)}
+																	className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-left text-xs font-semibold text-[var(--ink-primary)] hover:border-[var(--brand-primary)] hover:bg-[var(--brand-tint)]/40"
+																>
+																	<span>+ {u.unitName}</span>
+																	<span className="font-num text-[var(--brand-primary-text)]">
+																		{formatIdrString(price)}
+																	</span>
+																	{qtyInCart > 0 ? (
+																		<span className="font-num rounded bg-[var(--accent-profit)] px-1.5 py-0.5 text-[11px] font-bold text-white">
+																			x{qtyInCart}
+																		</span>
+																	) : null}
+																</button>
+															);
+														})}
+
+													{product.productType === "BULK_CURAH" ? (
+														<button
+															type="button"
+															onClick={() => {
+																setBulkModalProduct(product);
+																setBulkNominalInput("10000");
+															}}
+															className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--accent-profit)] bg-[var(--accent-tint)] px-2.5 py-1.5 text-xs font-bold text-[var(--accent-profit-text)]"
+														>
+															<span>Curah Rp</span>
+															{bulkInCart > 0 ? (
+																<span className="font-num rounded bg-[var(--accent-profit)] px-1.5 py-0.5 text-[11px] font-bold text-white">
+																	x{bulkInCart}
+																</span>
+															) : null}
+														</button>
+													) : null}
+												</div>
+											</div>
+										);
+									})}
+								</div>
+							)}
+						</div>
+					)}
 				</section>
 
 				<aside className="hidden lg:col-span-4 lg:block">

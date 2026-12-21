@@ -2,6 +2,7 @@ import { and, asc, desc, eq, ne } from "drizzle-orm";
 import { withDb, withDbTransaction } from "#/db";
 import {
 	accountingPeriods,
+	auditLogs,
 	customerReceivables,
 	customers,
 	keeperAdvances,
@@ -31,6 +32,7 @@ import {
 	validateTransferPair,
 	type WalletCode,
 } from "#/domain/ledger";
+import { assertCanPaySupplierFromWallet } from "#/domain/permissions";
 import {
 	addStockToTiers,
 	deductStockWithAutoBreak,
@@ -846,6 +848,23 @@ export async function itemizePurchase(
 			})
 			.where(eq(purchases.id, purchase.id));
 
+		await recordAuditLog(tx, {
+			storeId: session.storeId,
+			entityType: "PURCHASE_ITEMIZE",
+			entityId: purchase.id,
+			action: "UPDATE",
+			actorUserId: session.userId,
+			reason: `Rinci SKU nota ${purchase.invoiceNo} (${input.items.length} baris, status ${nextStatus})`,
+			afterSnapshot: {
+				invoiceNo: purchase.invoiceNo,
+				itemCount: input.items.length,
+				itemsSumIdr: itemsSumIdr.toString(),
+				extraFeeOpexIdr: input.extraFeeOpexIdr.toString(),
+				remainingIdr: remaining.toString(),
+				status: nextStatus,
+			},
+		});
+
 		return {
 			id: purchase.id,
 			status: nextStatus,
@@ -1571,6 +1590,14 @@ export async function upsertSupplier(
 					),
 				)
 				.returning();
+			await recordAuditLog(tx, {
+				storeId: session.storeId,
+				entityType: "SUPPLIER",
+				entityId: updated.id,
+				action: "UPDATE",
+				actorUserId: session.userId,
+				afterSnapshot: updated,
+			});
 			return { id: updated.id };
 		}
 		const [created] = await tx
@@ -1583,6 +1610,14 @@ export async function upsertSupplier(
 				defaultTermDays: input.defaultTermDays,
 			})
 			.returning();
+		await recordAuditLog(tx, {
+			storeId: session.storeId,
+			entityType: "SUPPLIER",
+			entityId: created.id,
+			action: "CREATE",
+			actorUserId: session.userId,
+			afterSnapshot: created,
+		});
 		return { id: created.id };
 	});
 }
@@ -1599,9 +1634,7 @@ export async function paySupplierDebt(
 	if (input.amountIdr <= 0n) {
 		throw new Error("Nominal pelunasan utang supplier harus lebih dari 0.");
 	}
-	if (input.walletCode === "TRANSITORIS") {
-		throw new Error("Pelunasan utang supplier tidak dapat dari Transitoris.");
-	}
+	assertCanPaySupplierFromWallet(session.role, input.walletCode);
 
 	return withDbTransaction(async (tx) => {
 		const period = await getActivePeriodOrThrow(tx, session.storeId);
@@ -1668,6 +1701,22 @@ export async function paySupplierDebt(
 			refId: entry.id,
 			actorUserId: session.userId,
 			notes: `Pelunasan utang supplier ${sup.name}`,
+		});
+
+		await recordAuditLog(tx, {
+			storeId: session.storeId,
+			entityType: "SUPPLIER_PAYMENT",
+			entityId: entry.id,
+			action: "CREATE",
+			actorUserId: session.userId,
+			reason: `Bayar utang ${sup.name} dari ${input.walletCode}${input.notes?.trim() ? `: ${input.notes.trim()}` : ""}`,
+			afterSnapshot: {
+				supplierId: sup.id,
+				supplierName: sup.name,
+				walletCode: input.walletCode,
+				amountIdr: input.amountIdr.toString(),
+				remainingPayableIdr: nextPayable.toString(),
+			},
 		});
 
 		return { id: entry.id, remainingPayableIdr: nextPayable.toString() };
@@ -1982,5 +2031,37 @@ export async function upsertUserAccount(
 			})
 			.returning();
 		return { id: created.id };
+	});
+}
+
+export async function listRecentAuditLogs(storeId: string, limit = 50) {
+	return withDb(async (db) => {
+		const rows = await db
+			.select({
+				id: auditLogs.id,
+				entityType: auditLogs.entityType,
+				entityId: auditLogs.entityId,
+				action: auditLogs.action,
+				reason: auditLogs.reason,
+				createdAt: auditLogs.createdAt,
+				actorName: users.displayName,
+				actorRole: users.role,
+			})
+			.from(auditLogs)
+			.innerJoin(users, eq(users.id, auditLogs.actorUserId))
+			.where(eq(auditLogs.storeId, storeId))
+			.orderBy(desc(auditLogs.createdAt))
+			.limit(limit);
+
+		return rows.map((r) => ({
+			id: r.id,
+			entityType: r.entityType,
+			entityId: r.entityId,
+			action: r.action,
+			reason: r.reason,
+			createdAt: r.createdAt.toISOString(),
+			actorName: r.actorName,
+			actorRole: r.actorRole,
+		}));
 	});
 }

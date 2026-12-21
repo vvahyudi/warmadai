@@ -38,6 +38,12 @@ import {
 import { isProfitReducingOpex, type WalletCode } from "#/domain/ledger";
 import { type JsonValue, toJsonSafe } from "#/domain/money";
 import {
+	assertCanCancelOpname,
+	formatEmergencyOpnameNotes,
+	isEmergencyOpnameNotes,
+	validateOpnamePostAuthorization,
+} from "#/domain/permissions";
+import {
 	calculateOpnameFromMultiUnits,
 	formatQtyMilli,
 	type OpnameTierInput,
@@ -55,6 +61,16 @@ import {
 
 export async function listOpnames(storeId: string) {
 	return withDb(async (db) => {
+		const userList = await db
+			.select({
+				id: users.id,
+				displayName: users.displayName,
+				role: users.role,
+			})
+			.from(users)
+			.where(eq(users.storeId, storeId));
+		const userMap = new Map(userList.map((u) => [u.id, u]));
+
 		const rows = await db
 			.select({
 				id: stockOpnames.id,
@@ -65,23 +81,37 @@ export async function listOpnames(storeId: string) {
 				totalVarianceIdr: stockOpnames.totalVarianceIdr,
 				startedAt: stockOpnames.startedAt,
 				postedAt: stockOpnames.postedAt,
+				startedByUserId: stockOpnames.startedByUserId,
+				postedByUserId: stockOpnames.postedByUserId,
 				notes: stockOpnames.notes,
-				startedByName: users.displayName,
 			})
 			.from(stockOpnames)
-			.innerJoin(users, eq(users.id, stockOpnames.startedByUserId))
 			.where(eq(stockOpnames.storeId, storeId))
 			.orderBy(desc(stockOpnames.startedAt))
 			.limit(30);
 
-		return rows.map((r) => ({
-			...r,
-			totalTheoreticalValueIdr: r.totalTheoreticalValueIdr.toString(),
-			totalPhysicalValueIdr: r.totalPhysicalValueIdr.toString(),
-			totalVarianceIdr: r.totalVarianceIdr.toString(),
-			startedAt: r.startedAt.toISOString(),
-			postedAt: r.postedAt ? r.postedAt.toISOString() : null,
-		}));
+		return rows.map((r) => {
+			const starter = userMap.get(r.startedByUserId);
+			const poster = r.postedByUserId
+				? userMap.get(r.postedByUserId)
+				: undefined;
+			return {
+				id: r.id,
+				opnameMode: r.opnameMode,
+				status: r.status,
+				totalTheoreticalValueIdr: r.totalTheoreticalValueIdr.toString(),
+				totalPhysicalValueIdr: r.totalPhysicalValueIdr.toString(),
+				totalVarianceIdr: r.totalVarianceIdr.toString(),
+				startedAt: r.startedAt.toISOString(),
+				postedAt: r.postedAt ? r.postedAt.toISOString() : null,
+				notes: r.notes,
+				startedByUserId: r.startedByUserId,
+				startedByName: starter?.displayName ?? "Pengguna",
+				postedByName: poster?.displayName ?? null,
+				postedByRole: poster?.role ?? null,
+				isEmergencyPost: isEmergencyOpnameNotes(r.notes),
+			};
+		});
 	});
 }
 
@@ -97,6 +127,24 @@ export async function getOpnameDetail(storeId: string, opnameId: string) {
 		if (!opname) {
 			throw new Error("Sesi opname tidak ditemukan.");
 		}
+
+		const actorIds = [
+			opname.startedByUserId,
+			...(opname.postedByUserId ? [opname.postedByUserId] : []),
+		];
+		const actorRows = await db
+			.select({
+				id: users.id,
+				displayName: users.displayName,
+				role: users.role,
+			})
+			.from(users)
+			.where(inArray(users.id, actorIds));
+		const actorMap = new Map(actorRows.map((u) => [u.id, u]));
+		const starter = actorMap.get(opname.startedByUserId);
+		const poster = opname.postedByUserId
+			? actorMap.get(opname.postedByUserId)
+			: undefined;
 
 		const lines = await db
 			.select({
@@ -153,6 +201,11 @@ export async function getOpnameDetail(storeId: string, opnameId: string) {
 			totalVarianceIdr: opname.totalVarianceIdr.toString(),
 			startedAt: opname.startedAt.toISOString(),
 			postedAt: opname.postedAt ? opname.postedAt.toISOString() : null,
+			startedByUserId: opname.startedByUserId,
+			startedByName: starter?.displayName ?? "Pengguna",
+			postedByName: poster?.displayName ?? null,
+			postedByRole: poster?.role ?? null,
+			isEmergencyPost: isEmergencyOpnameNotes(opname.notes),
 			notes: opname.notes,
 			lines: lines.map((l) => ({
 				id: l.id,
@@ -451,8 +504,13 @@ export async function saveOpnameLine(
 
 export async function postOpname(
 	session: AuthSession,
-	input: { opnameId: string },
+	input: { opnameId: string; emergencyReason?: string },
 ) {
+	const authDecision = validateOpnamePostAuthorization({
+		role: session.role,
+		emergencyReason: input.emergencyReason,
+	});
+
 	return withDbTransaction(async (tx) => {
 		const [opname] = await tx
 			.select()
@@ -473,6 +531,12 @@ export async function postOpname(
 			.select()
 			.from(stockOpnameLines)
 			.where(eq(stockOpnameLines.opnameId, opname.id));
+
+		const movementNoteSuffix = authDecision.isEmergencyPost
+			? ` [Darurat Penjaga: ${authDecision.cleanedReason}]`
+			: authDecision.cleanedReason
+				? ` (${authDecision.cleanedReason})`
+				: "";
 
 		for (const line of lines) {
 			const [prod] = await tx
@@ -544,10 +608,18 @@ export async function postOpname(
 					refType: "STOCK_OPNAME",
 					refId: opname.id,
 					actorUserId: session.userId,
-					notes: `Penyesuaian ${opname.opnameMode === "FULL_OPNAME" ? "Full Opname" : "Cycle Count"}`,
+					notes: `Penyesuaian ${opname.opnameMode === "FULL_OPNAME" ? "Full Opname" : "Cycle Count"}${movementNoteSuffix}`,
 				});
 			}
 		}
+
+		const finalNotes = authDecision.isEmergencyPost
+			? formatEmergencyOpnameNotes(opname.notes, authDecision.cleanedReason)
+			: authDecision.cleanedReason
+				? opname.notes
+					? `${opname.notes} | ${authDecision.cleanedReason}`
+					: authDecision.cleanedReason
+				: opname.notes;
 
 		const [posted] = await tx
 			.update(stockOpnames)
@@ -555,22 +627,30 @@ export async function postOpname(
 				status: "POSTED",
 				postedByUserId: session.userId,
 				postedAt: new Date(),
+				notes: finalNotes,
 			})
 			.where(eq(stockOpnames.id, opname.id))
 			.returning();
 
 		await recordAuditLog(tx, {
 			storeId: session.storeId,
-			entityType: "STOCK_OPNAME",
+			entityType: authDecision.isEmergencyPost
+				? "STOCK_OPNAME_EMERGENCY"
+				: "STOCK_OPNAME",
 			entityId: opname.id,
 			action: "FINALIZE",
 			actorUserId: session.userId,
+			reason: authDecision.isEmergencyPost
+				? `Posting Opname Darurat oleh Penjaga: ${authDecision.cleanedReason}`
+				: authDecision.cleanedReason || "Posting Opname oleh Juragan",
+			beforeSnapshot: opname,
 			afterSnapshot: posted,
 		});
 
 		return {
 			id: posted.id,
 			totalVarianceIdr: posted.totalVarianceIdr.toString(),
+			isEmergencyPost: authDecision.isEmergencyPost,
 		};
 	});
 }
@@ -580,12 +660,9 @@ export async function cancelOpname(
 	input: { opnameId: string; reason: string },
 ) {
 	return withDbTransaction(async (tx) => {
-		const [updated] = await tx
-			.update(stockOpnames)
-			.set({
-				status: "CANCELLED",
-				notes: input.reason.trim() || "Dibatalkan",
-			})
+		const [existing] = await tx
+			.select()
+			.from(stockOpnames)
 			.where(
 				and(
 					eq(stockOpnames.id, input.opnameId),
@@ -593,10 +670,40 @@ export async function cancelOpname(
 					inArray(stockOpnames.status, ["DRAFT", "IN_PROGRESS"]),
 				),
 			)
-			.returning();
-		if (!updated) {
+			.limit(1);
+		if (!existing) {
 			throw new Error("Sesi opname tidak ditemukan atau sudah diposting.");
 		}
+
+		const cleanedReason = assertCanCancelOpname({
+			role: session.role,
+			userId: session.userId,
+			startedByUserId: existing.startedByUserId,
+			reason: input.reason,
+		});
+
+		const [updated] = await tx
+			.update(stockOpnames)
+			.set({
+				status: "CANCELLED",
+				notes: existing.notes
+					? `${existing.notes} | Dibatalkan: ${cleanedReason}`
+					: `Dibatalkan: ${cleanedReason}`,
+			})
+			.where(eq(stockOpnames.id, existing.id))
+			.returning();
+
+		await recordAuditLog(tx, {
+			storeId: session.storeId,
+			entityType: "STOCK_OPNAME",
+			entityId: existing.id,
+			action: "VOID",
+			actorUserId: session.userId,
+			reason: cleanedReason,
+			beforeSnapshot: existing,
+			afterSnapshot: updated,
+		});
+
 		return { id: updated.id };
 	});
 }
@@ -1495,6 +1602,36 @@ export async function getExecutiveDashboard(storeId: string) {
 				minDisplay: `${formatQtyMilli(p.minStockMilli)} ${p.baseUnitName}`,
 			}));
 
+		const postedOpnames = await tx
+			.select({
+				id: stockOpnames.id,
+				postedAt: stockOpnames.postedAt,
+				totalVarianceIdr: stockOpnames.totalVarianceIdr,
+				notes: stockOpnames.notes,
+				actorName: users.displayName,
+			})
+			.from(stockOpnames)
+			.innerJoin(users, eq(users.id, stockOpnames.postedByUserId))
+			.where(
+				and(
+					eq(stockOpnames.storeId, storeId),
+					eq(stockOpnames.periodId, ctx.period.id),
+					eq(stockOpnames.status, "POSTED"),
+				),
+			)
+			.orderBy(desc(stockOpnames.postedAt))
+			.limit(10);
+
+		const emergencyOpnames = postedOpnames
+			.filter((o) => isEmergencyOpnameNotes(o.notes))
+			.map((o) => ({
+				id: o.id,
+				postedAt: o.postedAt?.toISOString() ?? null,
+				totalVarianceIdr: o.totalVarianceIdr.toString(),
+				actorName: o.actorName,
+				notes: o.notes,
+			}));
+
 		return toJsonSafe({
 			storeName: ctx.store.name,
 			periodCode: ctx.period.periodCode,
@@ -1514,6 +1651,7 @@ export async function getExecutiveDashboard(storeId: string) {
 			shrinkageRateBps: ctx.dualView.shrinkageRateBps,
 			blockers: ctx.blockers,
 			contractAlerts,
+			emergencyOpnames,
 			openShift: openShift
 				? {
 						id: openShift.id,

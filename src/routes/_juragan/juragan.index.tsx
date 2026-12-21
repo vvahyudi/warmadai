@@ -52,6 +52,13 @@ interface ExecutiveDashboardPayload {
 		remainingDays: number;
 		isExpired: boolean;
 	}>;
+	emergencyOpnames?: Array<{
+		id: string;
+		postedAt: string | null;
+		totalVarianceIdr: string;
+		actorName: string;
+		notes: string;
+	}>;
 	openShift: {
 		id: string;
 		shiftLabel: string;
@@ -92,6 +99,7 @@ function JuraganDashboardPage() {
 
 	const hasPendingTransitoris = BigInt(data.wallets.transitorisIdr) > 0n;
 	const hasPendingPurchase = BigInt(data.pendingUnitemizedPurchaseIdr) > 0n;
+	const emergencyOpnames = data.emergencyOpnames ?? [];
 
 	return (
 		<div className="space-y-5">
@@ -131,8 +139,34 @@ function JuraganDashboardPage() {
 
 			{hasPendingTransitoris ||
 			hasPendingPurchase ||
+			emergencyOpnames.length > 0 ||
 			data.contractAlerts.length > 0 ? (
 				<div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+					{emergencyOpnames.map((eo) => (
+						<div
+							key={eo.id}
+							className="flex items-center justify-between gap-3 rounded-[10px] border border-[var(--warn-border)] bg-[var(--warn-bg)] p-3.5"
+						>
+							<div className="min-w-0">
+								<p className="text-sm font-bold text-[var(--warn-text)]">
+									Opname Darurat Diposting Penjaga ({eo.actorName})
+								</p>
+								<p className="font-num text-xs font-bold text-[var(--ink-primary)]">
+									Selisih: {formatIdrString(eo.totalVarianceIdr)}
+									{eo.postedAt ? ` | ${formatDateTimeWib(eo.postedAt)}` : ""}
+								</p>
+								<p className="mt-0.5 line-clamp-2 text-xs text-[var(--ink-primary)]">
+									{eo.notes}
+								</p>
+							</div>
+							<Link
+								to="/juragan/opname"
+								className="inline-flex min-h-11 shrink-0 items-center rounded-lg bg-[var(--brand-primary)] px-3.5 text-xs font-bold text-white"
+							>
+								Audit Opname
+							</Link>
+						</div>
+					))}
 					{hasPendingTransitoris ? (
 						<div className="flex items-center justify-between gap-3 rounded-[10px] border border-[var(--warn-border)] bg-[var(--warn-bg)] p-3.5">
 							<div>

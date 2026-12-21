@@ -26,6 +26,7 @@ import { Route as KasirKasirIndexRouteImport } from './routes/_kasir/kasir.index
 import { Route as KasirKasirCepatRouteImport } from './routes/_kasir/kasir.cepat'
 import { Route as KasirKasirKasbonRouteImport } from './routes/_kasir/kasir.kasbon'
 import { Route as KasirKasirShiftRouteImport } from './routes/_kasir/kasir.shift'
+import { Route as KasirKasirStokRouteImport } from './routes/_kasir/kasir.stok'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -112,6 +113,11 @@ const KasirKasirShiftRoute = KasirKasirShiftRouteImport.update({
   path: '/kasir/shift',
   getParentRoute: () => KasirRoute,
 } as any)
+const KasirKasirStokRoute = KasirKasirStokRouteImport.update({
+  id: '/kasir/stok',
+  path: '/kasir/stok',
+  getParentRoute: () => KasirRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -127,6 +133,7 @@ export interface FileRoutesByFullPath {
   '/kasir/cepat': typeof KasirKasirCepatRoute
   '/kasir/kasbon': typeof KasirKasirKasbonRoute
   '/kasir/shift': typeof KasirKasirShiftRoute
+  '/kasir/stok': typeof KasirKasirStokRoute
   '/juragan/': typeof JuraganJuraganIndexRoute
   '/kasir/': typeof KasirKasirIndexRoute
 }
@@ -144,6 +151,7 @@ export interface FileRoutesByTo {
   '/kasir/cepat': typeof KasirKasirCepatRoute
   '/kasir/kasbon': typeof KasirKasirKasbonRoute
   '/kasir/shift': typeof KasirKasirShiftRoute
+  '/kasir/stok': typeof KasirKasirStokRoute
   '/juragan': typeof JuraganJuraganIndexRoute
   '/kasir': typeof KasirKasirIndexRoute
 }
@@ -164,6 +172,7 @@ export interface FileRoutesById {
   '/_kasir/kasir/cepat': typeof KasirKasirCepatRoute
   '/_kasir/kasir/kasbon': typeof KasirKasirKasbonRoute
   '/_kasir/kasir/shift': typeof KasirKasirShiftRoute
+  '/_kasir/kasir/stok': typeof KasirKasirStokRoute
   '/_juragan/juragan/': typeof JuraganJuraganIndexRoute
   '/_kasir/kasir/': typeof KasirKasirIndexRoute
 }
@@ -183,6 +192,7 @@ export interface FileRouteTypes {
     | '/kasir/cepat'
     | '/kasir/kasbon'
     | '/kasir/shift'
+    | '/kasir/stok'
     | '/juragan/'
     | '/kasir/'
   fileRoutesByTo: FileRoutesByTo
@@ -200,6 +210,7 @@ export interface FileRouteTypes {
     | '/kasir/cepat'
     | '/kasir/kasbon'
     | '/kasir/shift'
+    | '/kasir/stok'
     | '/juragan'
     | '/kasir'
   id:
@@ -219,6 +230,7 @@ export interface FileRouteTypes {
     | '/_kasir/kasir/cepat'
     | '/_kasir/kasir/kasbon'
     | '/_kasir/kasir/shift'
+    | '/_kasir/kasir/stok'
     | '/_juragan/juragan/'
     | '/_kasir/kasir/'
   fileRoutesById: FileRoutesById
@@ -351,6 +363,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof KasirKasirShiftRouteImport
       parentRoute: typeof KasirRoute
     }
+    '/_kasir/kasir/stok': {
+      id: '/_kasir/kasir/stok'
+      path: '/kasir/stok'
+      fullPath: '/kasir/stok'
+      preLoaderRoute: typeof KasirKasirStokRouteImport
+      parentRoute: typeof KasirRoute
+    }
   }
 }
 
@@ -385,6 +404,7 @@ interface KasirRouteChildren {
   KasirKasirCepatRoute: typeof KasirKasirCepatRoute
   KasirKasirKasbonRoute: typeof KasirKasirKasbonRoute
   KasirKasirShiftRoute: typeof KasirKasirShiftRoute
+  KasirKasirStokRoute: typeof KasirKasirStokRoute
   KasirKasirIndexRoute: typeof KasirKasirIndexRoute
 }
 
@@ -392,6 +412,7 @@ const KasirRouteChildren: KasirRouteChildren = {
   KasirKasirCepatRoute: KasirKasirCepatRoute,
   KasirKasirKasbonRoute: KasirKasirKasbonRoute,
   KasirKasirShiftRoute: KasirKasirShiftRoute,
+  KasirKasirStokRoute: KasirKasirStokRoute,
   KasirKasirIndexRoute: KasirKasirIndexRoute,
 }
 

@@ -1,20 +1,22 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { KeyRound, Plus, Save } from "lucide-react";
+import { KeyRound, Plus, Save, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Modal } from "#/components/Modal";
 import {
 	Button,
 	Card,
+	EmptyPanel,
 	ErrorPanel,
 	FieldLabel,
 	inputClass,
 	LoadingPanel,
 	StatusBadge,
 } from "#/components/ui";
-import { formatIdrString } from "#/lib/format";
+import { formatDateTimeWib, formatIdrString } from "#/lib/format";
 import {
 	getSettingsUsersFn,
+	listAuditLogsFn,
 	updateStoreSettingsFn,
 	upsertUserAccountFn,
 } from "#/server/fn/finance.fn";
@@ -61,6 +63,12 @@ function JuraganPengaturanPage() {
 	const { data, isLoading, error, refetch } = useQuery({
 		queryKey: ["juragan", "settings-users"],
 		queryFn: () => getSettingsUsersFn(),
+		staleTime: 0,
+	});
+
+	const { data: auditLogs } = useQuery({
+		queryKey: ["juragan", "audit-logs"],
+		queryFn: () => listAuditLogsFn({ data: { limit: 40 } }),
 		staleTime: 0,
 	});
 
@@ -435,6 +443,82 @@ function JuraganPengaturanPage() {
 						</tbody>
 					</table>
 				</div>
+			</Card>
+
+			<Card className="space-y-3">
+				<div className="flex items-center gap-2">
+					<ShieldCheck
+						className="h-5 w-5 text-[var(--brand-primary-text)]"
+						aria-hidden="true"
+					/>
+					<div>
+						<h2 className="text-base font-bold text-[var(--ink-primary)]">
+							Jejak Audit Operasional Terbaru
+						</h2>
+						<p className="text-xs text-[var(--ink-muted)]">
+							Mencatat setiap perubahan produk, harga, Quick-Pad, rincian
+							kulakan, pelunasan sales, dan Posting Opname Darurat oleh Penjaga.
+						</p>
+					</div>
+				</div>
+
+				{!auditLogs || auditLogs.length === 0 ? (
+					<EmptyPanel
+						title="Belum ada catatan audit"
+						description="Aktivitas operasional sensitif dari Penjaga maupun Juragan akan tampil otomatis di sini."
+					/>
+				) : (
+					<div className="overflow-x-auto">
+						<table className="w-full min-w-[700px] border-collapse text-sm">
+							<thead>
+								<tr className="border-b border-[var(--border-default)] bg-[var(--bg-subtle)] text-left text-xs text-[var(--ink-muted)]">
+									<th className="px-3 py-2">Waktu</th>
+									<th className="px-3 py-2">Pelaku</th>
+									<th className="px-3 py-2">Objek &amp; Aksi</th>
+									<th className="px-3 py-2">Keterangan / Alasan</th>
+								</tr>
+							</thead>
+							<tbody>
+								{auditLogs.map((log) => (
+									<tr
+										key={log.id}
+										className="border-b border-[var(--border-default)] align-top"
+									>
+										<td className="font-num px-3 py-2 text-xs text-[var(--ink-muted)]">
+											{formatDateTimeWib(log.createdAt)}
+										</td>
+										<td className="px-3 py-2">
+											<p className="text-xs font-bold text-[var(--ink-primary)]">
+												{log.actorName}
+											</p>
+											<span className="text-[11px] text-[var(--ink-muted)]">
+												{log.actorRole === "JURAGAN" ? "Juragan" : "Penjaga"}
+											</span>
+										</td>
+										<td className="px-3 py-2">
+											<StatusBadge
+												tone={
+													log.entityType === "STOCK_OPNAME_EMERGENCY"
+														? "warn"
+														: log.action === "VOID"
+															? "danger"
+															: "neutral"
+												}
+											>
+												{log.entityType === "STOCK_OPNAME_EMERGENCY"
+													? "OPNAME DARURAT"
+													: `${log.entityType} (${log.action})`}
+											</StatusBadge>
+										</td>
+										<td className="px-3 py-2 text-xs text-[var(--ink-primary)]">
+											{log.reason || "-"}
+										</td>
+									</tr>
+								))}
+							</tbody>
+						</table>
+					</div>
+				)}
 			</Card>
 
 			<Modal

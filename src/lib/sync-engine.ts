@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { syncOfflineBatchFn } from "#/server/fn/pos.fn";
+import { createUuid } from "./format";
 import {
 	getOrCreateDeviceId,
 	listOfflineQueue,
@@ -41,7 +42,7 @@ export function useOfflineSync(onSynced?: () => void) {
 		try {
 			const res = await syncOfflineBatchFn({
 				data: {
-					batchClientId: crypto.randomUUID(),
+					batchClientId: createUuid(),
 					deviceId: getOrCreateDeviceId(),
 					items: items.map((i) => ({
 						clientTxId: i.clientTxId,

@@ -13,6 +13,7 @@ import {
 	users,
 } from "#/db/schema";
 import { type JsonValue, mulDivRound } from "#/domain/money";
+import { assertCanSetInitialProductStock } from "#/domain/permissions";
 import {
 	computeTotalBaseMilli,
 	formatQtyMilli,
@@ -228,6 +229,14 @@ export async function upsertCategory(
 					),
 				)
 				.returning();
+			await recordAuditLog(tx, {
+				storeId: session.storeId,
+				entityType: "CATEGORY",
+				entityId: updated.id,
+				action: "UPDATE",
+				actorUserId: session.userId,
+				afterSnapshot: updated,
+			});
 			return updated;
 		}
 		const [created] = await tx
@@ -239,6 +248,14 @@ export async function upsertCategory(
 				sortOrder: input.sortOrder ?? 10,
 			})
 			.returning();
+		await recordAuditLog(tx, {
+			storeId: session.storeId,
+			entityType: "CATEGORY",
+			entityId: created.id,
+			action: "CREATE",
+			actorUserId: session.userId,
+			afterSnapshot: created,
+		});
 		return created;
 	});
 }
@@ -357,6 +374,7 @@ export async function upsertProductWithUnits(
 				priceMemberIdr: u.priceMemberIdr,
 			})),
 		);
+		assertCanSetInitialProductStock(session.role, initialBaseMilli);
 		const initialCostIdr = mulDivRound(
 			initialBaseMilli,
 			input.hppPerBaseIdr,
@@ -471,6 +489,15 @@ export async function saveQuickPadLayout(
 				})),
 			);
 		}
+		await recordAuditLog(tx, {
+			storeId: session.storeId,
+			entityType: "QUICK_PAD",
+			entityId: session.storeId,
+			action: "UPDATE",
+			actorUserId: session.userId,
+			reason: `Pembaruan susunan Quick-Pad (${items.length} tombol)`,
+			afterSnapshot: { count: items.length },
+		});
 		return { count: items.length };
 	});
 }

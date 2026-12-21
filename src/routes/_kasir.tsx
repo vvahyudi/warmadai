@@ -9,6 +9,7 @@ import {
 } from "@tanstack/react-router";
 import {
 	BookUser,
+	Boxes,
 	Clock,
 	LayoutDashboard,
 	LogOut,
@@ -37,10 +38,41 @@ export const Route = createFileRoute("/_kasir")({
 });
 
 const KASIR_NAV = [
-	{ to: "/kasir", label: "Kasir", icon: ShoppingBag, exact: true },
-	{ to: "/kasir/cepat", label: "Aksi Cepat", icon: Zap, exact: false },
-	{ to: "/kasir/kasbon", label: "Kasbon", icon: BookUser, exact: false },
-	{ to: "/kasir/shift", label: "Shift", icon: Clock, exact: false },
+	{
+		to: "/kasir",
+		label: "Kasir",
+		shortLabel: "Kasir",
+		icon: ShoppingBag,
+		exact: true,
+	},
+	{
+		to: "/kasir/cepat",
+		label: "Aksi Cepat",
+		shortLabel: "Cepat",
+		icon: Zap,
+		exact: false,
+	},
+	{
+		to: "/kasir/stok",
+		label: "Stok & Kulakan",
+		shortLabel: "Stok",
+		icon: Boxes,
+		exact: false,
+	},
+	{
+		to: "/kasir/kasbon",
+		label: "Kasbon",
+		shortLabel: "Kasbon",
+		icon: BookUser,
+		exact: false,
+	},
+	{
+		to: "/kasir/shift",
+		label: "Shift",
+		shortLabel: "Shift",
+		icon: Clock,
+		exact: false,
+	},
 ] as const;
 
 function KasirLayout() {
@@ -195,9 +227,9 @@ function KasirLayout() {
 
 			<nav
 				aria-label="Navigasi Bawah Kasir"
-				className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border-default)] bg-[var(--bg-surface)] px-2 pb-[env(safe-area-inset-bottom)] md:hidden"
+				className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border-default)] bg-[var(--bg-surface)] px-1.5 pb-[env(safe-area-inset-bottom)] md:hidden"
 			>
-				<div className="grid grid-cols-4 gap-1 py-1.5">
+				<div className="grid grid-cols-5 gap-1 py-1.5">
 					{KASIR_NAV.map((item) => {
 						const Icon = item.icon;
 						const isActive = item.exact
@@ -208,14 +240,14 @@ function KasirLayout() {
 								key={item.to}
 								to={item.to}
 								aria-current={isActive ? "page" : undefined}
-								className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-lg text-xs font-semibold ${
+								className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-[11px] font-semibold ${
 									isActive
 										? "bg-[var(--brand-primary)] text-white"
 										: "text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
 								}`}
 							>
 								<Icon className="h-4 w-4" aria-hidden="true" />
-								<span>{item.label}</span>
+								<span className="truncate">{item.shortLabel}</span>
 							</Link>
 						);
 					})}

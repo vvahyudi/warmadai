@@ -1,5 +1,6 @@
 import { type DBSchema, type IDBPDatabase, openDB } from "idb";
 import type { OfflineQueueItem } from "#/domain/offline-sync";
+import { createUuid } from "./format";
 
 interface WarmadaiOfflineSchema extends DBSchema {
 	catalog_cache: {
@@ -119,7 +120,7 @@ export function getOrCreateDeviceId(): string {
 	const key = "warmadai_device_id";
 	let id = window.localStorage.getItem(key);
 	if (!id) {
-		id = `dev-${crypto.randomUUID().slice(0, 12)}`;
+		id = `dev-${createUuid().slice(0, 12)}`;
 		window.localStorage.setItem(key, id);
 	}
 	return id;

@@ -11,6 +11,7 @@ import {
 	getWalletsAndLedger,
 	itemizePurchase,
 	listPurchasesAndSpoilage,
+	listRecentAuditLogs,
 	listRentContracts,
 	payCustomerKasbon,
 	paySupplierDebt,
@@ -306,7 +307,7 @@ export const upsertSupplierFn = createServerFn({ method: "POST" })
 		}),
 	)
 	.handler(async ({ data }) => {
-		const session = await requireJuragan();
+		const session = await requireSession();
 		return upsertSupplier(session, data);
 	});
 
@@ -320,11 +321,22 @@ export const paySupplierDebtFn = createServerFn({ method: "POST" })
 		}),
 	)
 	.handler(async ({ data }) => {
-		const session = await requireJuragan();
+		const session = await requireSession();
 		return paySupplierDebt(session, {
 			...data,
 			amountIdr: BigInt(data.amountIdr),
 		});
+	});
+
+export const listAuditLogsFn = createServerFn({ method: "GET" })
+	.validator(
+		z
+			.object({ limit: z.number().int().min(10).max(100).optional() })
+			.optional(),
+	)
+	.handler(async ({ data }) => {
+		const session = await requireJuragan();
+		return listRecentAuditLogs(session.storeId, data?.limit ?? 50);
 	});
 
 export const listRentContractsFn = createServerFn({ method: "GET" }).handler(

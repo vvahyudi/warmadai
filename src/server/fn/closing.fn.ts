@@ -81,9 +81,14 @@ export const saveOpnameLineFn = createServerFn({ method: "POST" })
 	});
 
 export const postOpnameFn = createServerFn({ method: "POST" })
-	.validator(z.object({ opnameId: z.string().uuid() }))
+	.validator(
+		z.object({
+			opnameId: z.string().uuid(),
+			emergencyReason: z.string().max(300).optional(),
+		}),
+	)
 	.handler(async ({ data }) => {
-		const session = await requireJuragan();
+		const session = await requireSession();
 		return postOpname(session, data);
 	});
 
@@ -91,11 +96,11 @@ export const cancelOpnameFn = createServerFn({ method: "POST" })
 	.validator(
 		z.object({
 			opnameId: z.string().uuid(),
-			reason: z.string().max(300).default("Dibatalkan"),
+			reason: z.string().max(300).default(""),
 		}),
 	)
 	.handler(async ({ data }) => {
-		const session = await requireJuragan();
+		const session = await requireSession();
 		return cancelOpname(session, data);
 	});
 

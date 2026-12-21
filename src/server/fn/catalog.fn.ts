@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireJuragan, requireSession } from "#/server/auth";
+import { requireSession } from "#/server/auth";
 import {
 	getCatalogBundle,
 	listProductStockMovements,
@@ -29,7 +29,7 @@ export const upsertCategoryFn = createServerFn({ method: "POST" })
 		}),
 	)
 	.handler(async ({ data }) => {
-		const session = await requireJuragan();
+		const session = await requireSession();
 		return upsertCategory(session, data);
 	});
 
@@ -65,7 +65,7 @@ export const upsertProductFn = createServerFn({ method: "POST" })
 		}),
 	)
 	.handler(async ({ data }) => {
-		const session = await requireJuragan();
+		const session = await requireSession();
 		return upsertProductWithUnits(session, {
 			...data,
 			hppPerBaseIdr: BigInt(data.hppPerBaseIdr),
@@ -100,7 +100,7 @@ export const saveQuickPadFn = createServerFn({ method: "POST" })
 		}),
 	)
 	.handler(async ({ data }) => {
-		const session = await requireJuragan();
+		const session = await requireSession();
 		return saveQuickPadLayout(
 			session,
 			data.items.map((i) => ({
