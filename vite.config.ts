@@ -10,6 +10,29 @@ const config = defineConfig({
 		tsconfigPaths: true,
 		dedupe: ["react", "react-dom"],
 	},
+	optimizeDeps: {
+		include: [
+			"react",
+			"react-dom",
+			"react/jsx-runtime",
+			"react/jsx-dev-runtime",
+			"@tanstack/react-query",
+			"@tanstack/react-router",
+			"@tanstack/react-router-ssr-query",
+			"@tanstack/react-table",
+			"lucide-react",
+			"@ui-sdk/react/alert-dialog",
+			"@ui-sdk/react/button",
+			"@ui-sdk/react/checkbox",
+			"@ui-sdk/react/dialog",
+			"@ui-sdk/react/drawer",
+			"@ui-sdk/react/field",
+			"@ui-sdk/react/input",
+			"@ui-sdk/react/segmented-control",
+			"@ui-sdk/react/select",
+			"@ui-sdk/react/tabs",
+		],
+	},
 	environments: {
 		client: {
 			build: {
@@ -27,7 +50,7 @@ const config = defineConfig({
 								},
 								{
 									name: "vendor-ui",
-									test: /[\\/]node_modules[\\/](lucide-react|clsx|tailwind-merge|idb|zod)[\\/]/,
+									test: /[\\/]node_modules[\\/](@ui-sdk|lucide-react|clsx|tailwind-merge|idb|zod)[\\/]/,
 								},
 							],
 						},

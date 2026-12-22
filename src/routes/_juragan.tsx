@@ -157,7 +157,7 @@ function JuraganLayout() {
 										aria-current={isActive ? "page" : undefined}
 										className={`flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
 											isActive
-												? "bg-[var(--brand-primary)] text-white"
+												? "[background:var(--gradient-brand)] text-white shadow-[var(--shadow-brand)]"
 												: "text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
 										}`}
 									>
@@ -174,13 +174,13 @@ function JuraganLayout() {
 	);
 
 	return (
-		<div className="flex min-h-dvh bg-[var(--bg-canvas)]">
+		<div className="flex min-h-dvh bg-transparent">
 			<aside
 				aria-label="Menu Mode Juragan"
-				className="hidden w-64 shrink-0 flex-col border-r border-[var(--border-default)] bg-[var(--bg-surface)] lg:flex"
+				className="hidden w-64 shrink-0 flex-col border-r border-[var(--border-default)] [background:var(--pastel-card)] lg:flex"
 			>
 				<div className="flex h-16 items-center gap-2.5 border-b border-[var(--border-default)] px-4">
-					<span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--brand-primary)] text-sm font-bold text-white">
+					<span className="flex h-9 w-9 items-center justify-center rounded-xl [background:var(--gradient-brand-orchid)] text-sm font-bold text-white shadow-[var(--shadow-brand)]">
 						W
 					</span>
 					<div className="min-w-0">
@@ -200,7 +200,7 @@ function JuraganLayout() {
 				<div className="space-y-2 border-t border-[var(--border-default)] p-3">
 					<Link
 						to="/kasir"
-						className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[var(--accent-profit)] px-3 py-2 text-sm font-bold text-white hover:bg-[var(--accent-profit-hover)]"
+						className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl [background:var(--gradient-profit)] px-3 py-2 text-sm font-bold text-white shadow-[var(--shadow-profit)] hover:[background:var(--gradient-profit-hover)]"
 					>
 						<ShoppingBag className="h-4 w-4" aria-hidden="true" />
 						Buka Mode Kasir

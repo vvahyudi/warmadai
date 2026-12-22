@@ -24,9 +24,9 @@ export function Button({
 }) {
 	const variantClasses = {
 		primary:
-			"bg-[var(--brand-primary)] text-white hover:bg-[var(--brand-primary-hover)] border border-transparent",
+			"[background:var(--gradient-brand)] text-white hover:[background:var(--gradient-brand-hover)] border border-transparent shadow-[var(--shadow-brand)]",
 		accent:
-			"bg-[var(--accent-profit)] text-white hover:bg-[var(--accent-profit-hover)] border border-transparent",
+			"[background:var(--gradient-profit)] text-white hover:[background:var(--gradient-profit-hover)] border border-transparent shadow-[var(--shadow-profit)]",
 		secondary:
 			"bg-[var(--bg-surface)] text-[var(--ink-primary)] border border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]",
 		ghost:
@@ -36,9 +36,9 @@ export function Button({
 	}[variant];
 
 	const sizeClasses = {
-		sm: "min-h-11 px-3 py-2 text-sm font-semibold rounded-lg",
-		md: "min-h-11 px-4 py-2.5 text-sm font-semibold rounded-lg",
-		lg: "min-h-13 px-5 py-3 text-base font-bold rounded-lg",
+		sm: "min-h-11 px-3 py-2 text-sm font-semibold rounded-xl",
+		md: "min-h-11 px-4 py-2.5 text-sm font-semibold rounded-xl",
+		lg: "min-h-13 px-5 py-3 text-base font-bold rounded-xl",
 	}[size];
 
 	return (
@@ -65,7 +65,7 @@ export function Card({
 	return (
 		<div
 			className={cn(
-				"rounded-[10px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-4",
+				"rounded-2xl border border-[var(--border-default)] [background:var(--pastel-card)] p-4 shadow-[var(--shadow-soft)]",
 				className,
 			)}
 		>
@@ -186,7 +186,7 @@ export function EmptyPanel({
 	action?: ReactNode;
 }) {
 	return (
-		<div className="flex flex-col items-center justify-center gap-2 rounded-[10px] border border-dashed border-[var(--border-strong)] bg-[var(--bg-subtle)]/50 px-5 py-10 text-center">
+		<div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[var(--border-strong)] [background:var(--pastel-rose-wash)]/55 px-5 py-10 text-center">
 			<p className="text-base font-bold text-[var(--ink-primary)]">{title}</p>
 			<p className="max-w-md text-sm text-[var(--ink-muted)]">{description}</p>
 			{action ? <div className="mt-2">{action}</div> : null}
@@ -216,7 +216,7 @@ export function ThemeSwitch({ compact = false }: { compact?: boolean }) {
 			type="button"
 			onClick={toggle}
 			aria-label={isDark ? "Ubah ke tema siang" : "Ubah ke tema shift malam"}
-			className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
+			className="inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
 		>
 			{isDark ? (
 				<Sun className="h-4 w-4 text-[var(--warn-text)]" aria-hidden="true" />
@@ -226,7 +226,11 @@ export function ThemeSwitch({ compact = false }: { compact?: boolean }) {
 					aria-hidden="true"
 				/>
 			)}
-			{!compact ? <span>{isDark ? "Tema Siang" : "Shift Malam"}</span> : null}
+			{!compact ? (
+				<span className="hidden sm:inline">
+					{isDark ? "Tema Siang" : "Shift Malam"}
+				</span>
+			) : null}
 		</button>
 	);
 }

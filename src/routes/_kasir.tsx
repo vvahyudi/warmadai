@@ -102,15 +102,15 @@ function KasirLayout() {
 	const activeShift = shiftData?.activeShift;
 
 	return (
-		<div className="flex min-h-dvh flex-col bg-[var(--bg-canvas)]">
-			<header className="sticky top-0 z-30 border-b border-[var(--border-default)] bg-[var(--bg-surface)]">
+		<div className="flex min-h-dvh flex-col bg-transparent">
+			<header className="sticky top-0 z-30 border-b border-[var(--border-default)] [background:var(--pastel-header)] shadow-[var(--shadow-soft)]">
 				<div className="mx-auto flex min-h-14 max-w-[1440px] flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-4">
 					<div className="flex items-center gap-2.5">
 						<Link
 							to="/kasir"
-							className="flex items-center gap-2 rounded-lg pr-1"
+							className="flex items-center gap-2 rounded-xl pr-1"
 						>
-							<span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--brand-primary)] text-sm font-bold text-white">
+							<span className="flex h-9 w-9 items-center justify-center rounded-xl [background:var(--gradient-brand-orchid)] text-sm font-bold text-white shadow-[var(--shadow-brand)]">
 								W
 							</span>
 							<span className="text-base font-bold tracking-tight text-[var(--ink-primary)]">
@@ -146,10 +146,10 @@ function KasirLayout() {
 									key={item.to}
 									to={item.to}
 									aria-current={isActive ? "page" : undefined}
-									className={`inline-flex min-h-11 items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors ${
+									className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors ${
 										isActive
-											? "bg-[var(--brand-primary)] text-white"
-											: "text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
+											? "[background:var(--gradient-brand)] text-white shadow-[var(--shadow-brand)]"
+											: "text-[var(--ink-primary)] hover:[background:var(--pastel-rose-wash)]"
 									}`}
 								>
 									<Icon className="h-4 w-4" aria-hidden="true" />
@@ -227,7 +227,7 @@ function KasirLayout() {
 
 			<nav
 				aria-label="Navigasi Bawah Kasir"
-				className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border-default)] bg-[var(--bg-surface)] px-1.5 pb-[env(safe-area-inset-bottom)] md:hidden"
+				className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border-default)] [background:var(--pastel-header)] px-1.5 pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_20px_-14px_rgba(34,24,60,0.22)] md:hidden"
 			>
 				<div className="grid grid-cols-5 gap-1 py-1.5">
 					{KASIR_NAV.map((item) => {
@@ -240,9 +240,9 @@ function KasirLayout() {
 								key={item.to}
 								to={item.to}
 								aria-current={isActive ? "page" : undefined}
-								className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-[11px] font-semibold ${
+								className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[11px] font-semibold transition-colors ${
 									isActive
-										? "bg-[var(--brand-primary)] text-white"
+										? "[background:var(--gradient-brand)] text-white shadow-[var(--shadow-brand)]"
 										: "text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
 								}`}
 							>
