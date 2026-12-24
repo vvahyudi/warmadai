@@ -146,39 +146,39 @@ function JuraganUtangPiutangPage() {
 			</div>
 
 			{feedback ? (
-				<output className="block rounded-[10px] border border-[var(--accent-profit)] bg-[var(--accent-tint)] p-3 text-sm font-semibold text-[var(--accent-profit-text)]">
+				<output className="mui-alert mui-alert-profit block font-semibold">
 					{feedback}
 				</output>
 			) : null}
 
 			<div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
 				<Card>
-					<p className="text-xs font-semibold text-[var(--ink-muted)]">
+					<p className="text-xs font-medium text-[var(--mui-text-muted)]">
 						1. Piutang Kasbon Pelanggan (Aset)
 					</p>
-					<p className="font-num mt-1 text-xl font-bold text-[var(--ink-primary)]">
+					<p className="font-num mt-1 text-xl font-bold tracking-tight text-[var(--mui-text-strong)]">
 						{formatIdrString(totalKasbon)}
 					</p>
 				</Card>
 				<Card>
-					<p className="text-xs font-semibold text-[var(--ink-muted)]">
+					<p className="text-xs font-medium text-[var(--mui-text-muted)]">
 						2. Bon / Prive Penjaga (Add-Back Aset, Potong Hak)
 					</p>
-					<p className="font-num mt-1 text-xl font-bold text-[var(--warn-text)]">
+					<p className="font-num mt-1 text-xl font-bold tracking-tight text-[var(--mui-warning)]">
 						{formatIdrString(totalBon)}
 					</p>
 				</Card>
 				<Card>
-					<p className="text-xs font-semibold text-[var(--ink-muted)]">
+					<p className="text-xs font-medium text-[var(--mui-text-muted)]">
 						3. Utang Supplier / Sales (Pengurang Aset)
 					</p>
-					<p className="font-num mt-1 text-xl font-bold text-[var(--danger-text)]">
+					<p className="font-num mt-1 text-xl font-bold tracking-tight text-[var(--mui-danger)]">
 						{formatIdrString(totalSupplier)}
 					</p>
 				</Card>
 			</div>
 
-			<div className="flex flex-wrap gap-2" role="tablist">
+			<div className="mui-tabs" role="tablist">
 				{(
 					[
 						{
@@ -201,11 +201,7 @@ function JuraganUtangPiutangPage() {
 						role="tab"
 						aria-selected={tab === t.id}
 						onClick={() => setTab(t.id)}
-						className={`min-h-11 rounded-lg border px-4 text-sm font-bold ${
-							tab === t.id
-								? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white"
-								: "border-[var(--border-default)] bg-[var(--bg-surface)]"
-						}`}
+						className="mui-tab"
 					>
 						{t.label}
 					</button>
@@ -214,31 +210,30 @@ function JuraganUtangPiutangPage() {
 
 			{tab === "KASBON" ? (
 				<Card className="overflow-x-auto">
-					<table className="w-full min-w-[700px] border-collapse text-sm">
+					<table className="mui-table min-w-[700px]">
 						<thead>
-							<tr className="border-b border-[var(--border-default)] bg-[var(--bg-subtle)] text-left text-xs text-[var(--ink-muted)]">
-								<th className="px-3 py-2">Pelanggan</th>
-								<th className="px-3 py-2">Status</th>
-								<th className="px-3 py-2 text-right">Sisa Kasbon</th>
-								<th className="px-3 py-2 text-right">Aksi</th>
+							<tr>
+								<th>Pelanggan</th>
+								<th>Status</th>
+								<th className="text-right">Sisa Kasbon</th>
+								<th className="text-right">Aksi</th>
 							</tr>
 						</thead>
 						<tbody>
 							{data.customers.map((c) => {
 								const hasDebt = BigInt(c.outstandingDebtIdr) > 0n;
 								return (
-									<tr
-										key={c.id}
-										className="border-b border-[var(--border-default)]"
-									>
-										<td className="px-3 py-2.5">
-											<p className="font-bold">{c.name}</p>
-											<p className="text-xs text-[var(--ink-muted)]">
+									<tr key={c.id}>
+										<td>
+											<p className="font-bold text-[var(--mui-text-strong)]">
+												{c.name}
+											</p>
+											<p className="text-xs text-[var(--mui-text-muted)]">
 												{c.phone || "-"} |{" "}
 												{c.isSubscriber ? "Langganan" : "Umum"}
 											</p>
 										</td>
-										<td className="px-3 py-2.5">
+										<td>
 											<StatusBadge
 												tone={
 													c.collectibilityStatus === "LANCAR"
@@ -249,10 +244,10 @@ function JuraganUtangPiutangPage() {
 												{c.collectibilityStatus}
 											</StatusBadge>
 										</td>
-										<td className="font-num px-3 py-2.5 text-right font-bold">
+										<td className="font-num text-right font-bold text-[var(--mui-text-strong)]">
 											{formatIdrString(c.outstandingDebtIdr)}
 										</td>
-										<td className="px-3 py-2.5 text-right">
+										<td className="text-right">
 											{hasDebt ? (
 												<div className="inline-flex gap-1.5">
 													<Button
@@ -293,7 +288,7 @@ function JuraganUtangPiutangPage() {
 													</Button>
 												</div>
 											) : (
-												<span className="text-xs text-[var(--ink-muted)]">
+												<span className="text-xs text-[var(--mui-text-muted)]">
 													Lunas
 												</span>
 											)}
@@ -324,13 +319,13 @@ function JuraganUtangPiutangPage() {
 					<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
 						{data.keepers.map((k) => (
 							<Card key={k.id}>
-								<p className="font-bold text-[var(--ink-primary)]">
+								<p className="font-bold text-[var(--mui-text-strong)]">
 									{k.displayName}
 								</p>
-								<p className="text-xs text-[var(--ink-muted)]">
+								<p className="text-xs text-[var(--mui-text-muted)]">
 									Akumulasi Bon Periode {data.activePeriodCode}
 								</p>
-								<p className="font-num mt-2 text-xl font-bold text-[var(--warn-text)]">
+								<p className="font-num mt-2 text-xl font-bold tracking-tight text-[var(--mui-warning)]">
 									{formatIdrString(k.totalBonPeriodIdr)}
 								</p>
 							</Card>
@@ -338,37 +333,36 @@ function JuraganUtangPiutangPage() {
 					</div>
 
 					<Card className="overflow-x-auto">
-						<table className="w-full min-w-[680px] border-collapse text-sm">
+						<table className="mui-table min-w-[680px]">
 							<thead>
-								<tr className="border-b border-[var(--border-default)] bg-[var(--bg-subtle)] text-left text-xs text-[var(--ink-muted)]">
-									<th className="px-3 py-2">Waktu</th>
-									<th className="px-3 py-2">Penjaga</th>
-									<th className="px-3 py-2">Jenis Bon</th>
-									<th className="px-3 py-2 text-right">Nilai Potong Hak</th>
-									<th className="px-3 py-2">Keterangan</th>
+								<tr>
+									<th>Waktu</th>
+									<th>Penjaga</th>
+									<th>Jenis Bon</th>
+									<th className="text-right">Nilai Potong Hak</th>
+									<th>Keterangan</th>
 								</tr>
 							</thead>
 							<tbody>
 								{data.keeperAdvances.map((a) => (
-									<tr
-										key={a.id}
-										className="border-b border-[var(--border-default)]"
-									>
-										<td className="font-num px-3 py-2 text-xs">
+									<tr key={a.id}>
+										<td className="font-num text-xs">
 											{formatDateTimeWib(a.occurredAt)}
 										</td>
-										<td className="px-3 py-2 font-semibold">{a.keeperName}</td>
-										<td className="px-3 py-2">
+										<td className="font-semibold text-[var(--mui-text-strong)]">
+											{a.keeperName}
+										</td>
+										<td>
 											<StatusBadge tone="warn">
 												{a.advanceType === "GOODS_HPP"
 													? `Barang HPP (${a.productName})`
 													: a.advanceType}
 											</StatusBadge>
 										</td>
-										<td className="font-num px-3 py-2 text-right font-bold">
+										<td className="font-num text-right font-bold text-[var(--mui-text-strong)]">
 											{formatIdrString(a.amountSignedIdr)}
 										</td>
-										<td className="px-3 py-2 text-xs text-[var(--ink-muted)]">
+										<td className="text-xs text-[var(--mui-text-muted)]">
 											{a.notes}
 										</td>
 									</tr>
@@ -389,36 +383,35 @@ function JuraganUtangPiutangPage() {
 					</div>
 
 					<Card className="overflow-x-auto">
-						<table className="w-full min-w-[680px] border-collapse text-sm">
+						<table className="mui-table min-w-[680px]">
 							<thead>
-								<tr className="border-b border-[var(--border-default)] bg-[var(--bg-subtle)] text-left text-xs text-[var(--ink-muted)]">
-									<th className="px-3 py-2">Supplier & Sales</th>
-									<th className="px-3 py-2">Tempo Default</th>
-									<th className="px-3 py-2 text-right">Sisa Utang</th>
-									<th className="px-3 py-2 text-right">Aksi</th>
+								<tr>
+									<th>Supplier & Sales</th>
+									<th>Tempo Default</th>
+									<th className="text-right">Sisa Utang</th>
+									<th className="text-right">Aksi</th>
 								</tr>
 							</thead>
 							<tbody>
 								{data.suppliers.map((s) => {
 									const hasPayable = BigInt(s.outstandingPayableIdr) > 0n;
 									return (
-										<tr
-											key={s.id}
-											className="border-b border-[var(--border-default)]"
-										>
-											<td className="px-3 py-2.5">
-												<p className="font-bold">{s.name}</p>
-												<p className="text-xs text-[var(--ink-muted)]">
+										<tr key={s.id}>
+											<td>
+												<p className="font-bold text-[var(--mui-text-strong)]">
+													{s.name}
+												</p>
+												<p className="text-xs text-[var(--mui-text-muted)]">
 													{s.salesRepName || "-"} | {s.phone || "-"}
 												</p>
 											</td>
-											<td className="font-num px-3 py-2.5 text-xs">
+											<td className="font-num text-xs">
 												{s.defaultTermDays} hari
 											</td>
-											<td className="font-num px-3 py-2.5 text-right font-bold text-[var(--danger-text)]">
+											<td className="font-num text-right font-bold text-[var(--mui-danger)]">
 												{formatIdrString(s.outstandingPayableIdr)}
 											</td>
-											<td className="px-3 py-2.5 text-right">
+											<td className="text-right">
 												{hasPayable ? (
 													<Button
 														variant="primary"
@@ -435,7 +428,7 @@ function JuraganUtangPiutangPage() {
 														Bayar Utang
 													</Button>
 												) : (
-													<span className="text-xs text-[var(--ink-muted)]">
+													<span className="text-xs text-[var(--mui-text-muted)]">
 														Lunas
 													</span>
 												)}

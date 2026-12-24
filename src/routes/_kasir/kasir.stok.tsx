@@ -29,7 +29,7 @@ function KasirStokHubPage() {
 			</div>
 
 			<div
-				className="grid grid-cols-1 gap-2 sm:grid-cols-3"
+				className="mui-tray grid grid-cols-1 gap-1 p-1 sm:grid-cols-3"
 				role="tablist"
 				aria-label="Bagian operasional stok kasir"
 			>
@@ -61,10 +61,10 @@ function KasirStokHubPage() {
 							role="tab"
 							aria-selected={active}
 							onClick={() => setSection(tab.id)}
-							className={`flex min-h-12 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-bold transition-colors ${
+							className={`flex min-h-11 items-center justify-center gap-2 rounded-[calc(var(--mui-radius-control-sm)*var(--corner-scale))] px-3 py-2 text-sm transition-all ${
 								active
-									? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white"
-									: "border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
+									? "bg-[var(--mui-surface-raised)] font-semibold text-[var(--mui-primary-text)] shadow-[var(--mui-shadow-raised)]"
+									: "font-medium text-[var(--mui-text-muted)] hover:text-[var(--mui-text-strong)]"
 							}`}
 						>
 							<Icon className="h-4 w-4 shrink-0" aria-hidden="true" />

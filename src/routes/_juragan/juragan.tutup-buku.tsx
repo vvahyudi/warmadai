@@ -293,10 +293,8 @@ function JuraganTutupBukuPage() {
 
 			{feedback ? (
 				<output
-					className={`block rounded-[10px] border p-3.5 text-sm font-semibold ${
-						feedback.tone === "profit"
-							? "border-[var(--accent-profit)] bg-[var(--accent-tint)] text-[var(--accent-profit-text)]"
-							: "border-[var(--brand-primary)] bg-[var(--danger-bg)] text-[var(--danger-text)]"
+					className={`mui-alert block font-semibold ${
+						feedback.tone === "profit" ? "mui-alert-profit" : "mui-alert-danger"
 					}`}
 				>
 					{feedback.text}
@@ -305,11 +303,11 @@ function JuraganTutupBukuPage() {
 
 			{/* Step 1: Blocker Guard & Physical Drawer Count */}
 			<Card className="space-y-3">
-				<h2 className="text-base font-bold text-[var(--ink-primary)]">
+				<h2 className="text-base font-bold tracking-tight text-[var(--mui-text-strong)]">
 					1. Prasyarat Tutup Buku & Hitung Kas Fisik Laci Akhir
 				</h2>
 				{preview.blockers.length === 0 ? (
-					<div className="rounded-lg border border-[var(--accent-profit)] bg-[var(--accent-tint)] p-3 text-sm font-semibold text-[var(--accent-profit-text)]">
+					<div className="mui-alert mui-alert-profit font-semibold">
 						Semua prasyarat terpenuhi (tidak ada shift terbuka, transitoris
 						pending, kulakan belum dirinci, atau opname menggantung).
 					</div>
@@ -318,10 +316,8 @@ function JuraganTutupBukuPage() {
 						{preview.blockers.map((b) => (
 							<li
 								key={b.code}
-								className={`rounded-lg border px-3.5 py-2.5 text-sm font-semibold ${
-									b.severity === "BLOCK"
-										? "border-[var(--brand-primary)] bg-[var(--danger-bg)] text-[var(--danger-text)]"
-										: "border-[var(--warn-border)] bg-[var(--warn-bg)] text-[var(--warn-text)]"
+								className={`mui-alert font-semibold ${
+									b.severity === "BLOCK" ? "mui-alert-danger" : "mui-alert-warn"
 								}`}
 							>
 								[{b.severity === "BLOCK" ? "WAJIB SELESAIKAN" : "SARAN"}]{" "}
@@ -356,7 +352,7 @@ function JuraganTutupBukuPage() {
 					<h2 className="text-base font-bold text-[var(--ink-primary)]">
 						2A. Metode 1: Laba-Rugi Kasir (POS P&L)
 					</h2>
-					<dl className="divide-y divide-[var(--border-default)] text-sm">
+					<dl className="divide-y divide-[var(--mui-line-hair)] text-sm">
 						{[
 							["Total Penjualan", preview.pnlSummary.totalSalesIdr],
 							["(-) HPP Barang Terjual", `-${preview.pnlSummary.totalHppIdr}`],
@@ -377,9 +373,9 @@ function JuraganTutupBukuPage() {
 								preview.pnlSummary.hppRevaluationIdr,
 							],
 						].map(([label, val]) => (
-							<div key={label} className="flex justify-between py-1.5">
+							<div key={label} className="flex justify-between gap-4 py-1.5">
 								<dt className="text-[var(--ink-muted)]">{label}</dt>
-								<dd className="font-num font-semibold">
+								<dd className="font-num shrink-0 font-semibold">
 									{formatIdrString(val)}
 								</dd>
 							</div>
@@ -397,7 +393,7 @@ function JuraganTutupBukuPage() {
 					<h2 className="text-base font-bold text-[var(--ink-primary)]">
 						2B. Metode 2: Cek Aset Riil (Neraca Lapangan)
 					</h2>
-					<dl className="divide-y divide-[var(--border-default)] text-sm">
+					<dl className="divide-y divide-[var(--mui-line-hair)] text-sm">
 						{[
 							[
 								"Nilai Stok Fisik Akhir (HPP)",
@@ -428,9 +424,9 @@ function JuraganTutupBukuPage() {
 								`-${preview.pnlSummary.rentAmortizationIdr}`,
 							],
 						].map(([label, val]) => (
-							<div key={label} className="flex justify-between py-1.5">
+							<div key={label} className="flex justify-between gap-4 py-1.5">
 								<dt className="text-[var(--ink-muted)]">{label}</dt>
-								<dd className="font-num font-semibold">
+								<dd className="font-num shrink-0 font-semibold">
 									{formatIdrString(val)}
 								</dd>
 							</div>
@@ -451,43 +447,43 @@ function JuraganTutupBukuPage() {
 					Diagnosa Selisih Otomatis & Rasio Kebocoran (Shrinkage Rate)
 				</h2>
 				<div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-					<div className="rounded-lg bg-[var(--bg-subtle)] p-3">
-						<p className="text-xs text-[var(--ink-muted)]">
+					<div className="mui-well p-3">
+						<p className="text-xs text-[var(--mui-text-muted)]">
 							Selisih Stok (Opname)
 						</p>
-						<p className="font-num mt-1 text-sm font-bold">
+						<p className="font-num mt-1 text-sm font-bold text-[var(--mui-text-strong)]">
 							{formatIdrString(preview.dualView.stockVarianceIdr)}
 						</p>
 					</div>
-					<div className="rounded-lg bg-[var(--bg-subtle)] p-3">
-						<p className="text-xs text-[var(--ink-muted)]">
+					<div className="mui-well p-3">
+						<p className="text-xs text-[var(--mui-text-muted)]">
 							Selisih Kas Fisik Laci
 						</p>
-						<p className="font-num mt-1 text-sm font-bold">
+						<p className="font-num mt-1 text-sm font-bold text-[var(--mui-text-strong)]">
 							{formatIdrString(preview.dualView.cashVarianceIdr)}
 						</p>
 					</div>
-					<div className="rounded-lg bg-[var(--bg-subtle)] p-3">
-						<p className="text-xs text-[var(--ink-muted)]">
+					<div className="mui-well p-3">
+						<p className="text-xs text-[var(--mui-text-muted)]">
 							Hapus Buku Kasbon Macet
 						</p>
-						<p className="font-num mt-1 text-sm font-bold">
+						<p className="font-num mt-1 text-sm font-bold text-[var(--mui-text-strong)]">
 							{formatIdrString(preview.dualView.badDebtWriteoffIdr)}
 						</p>
 					</div>
-					<div className="rounded-lg bg-[var(--bg-subtle)] p-3">
-						<p className="text-xs text-[var(--ink-muted)]">
+					<div className="mui-well p-3">
+						<p className="text-xs text-[var(--mui-text-muted)]">
 							Selisih Tak Terjelaskan
 						</p>
-						<p className="font-num mt-1 text-sm font-bold text-[var(--accent-profit-text)]">
+						<p className="font-num mt-1 text-sm font-bold text-[var(--mui-success)]">
 							{formatIdrString(preview.dualView.unexplainedVarianceIdr)}
 						</p>
 					</div>
-					<div className="rounded-lg bg-[var(--bg-subtle)] p-3">
-						<p className="text-xs text-[var(--ink-muted)]">
+					<div className="mui-well p-3">
+						<p className="text-xs text-[var(--mui-text-muted)]">
 							Shrinkage Rate (% Omzet)
 						</p>
-						<p className="font-num mt-1 text-sm font-bold text-[var(--brand-primary-text)]">
+						<p className="font-num mt-1 text-sm font-bold text-[var(--mui-text-strong)]">
 							{formatBpsPercent(preview.dualView.shrinkageRateBps)}
 						</p>
 					</div>
@@ -553,35 +549,32 @@ function JuraganTutupBukuPage() {
 					</div>
 
 					<div className="overflow-x-auto">
-						<table className="w-full min-w-[540px] border-collapse text-sm">
+						<table className="mui-table min-w-[540px]">
 							<thead>
-								<tr className="border-b border-[var(--border-default)] bg-[var(--bg-subtle)] text-left text-xs text-[var(--ink-muted)]">
-									<th className="px-2.5 py-2">Penjaga</th>
-									<th className="px-2.5 py-2 text-right">Hak Kotor</th>
-									<th className="px-2.5 py-2 text-right">Potong Bon</th>
-									<th className="px-2.5 py-2 text-right">Dibayar Tunai</th>
-									<th className="px-2.5 py-2 text-right">Sisa Bon Terbawa</th>
+								<tr>
+									<th>Penjaga</th>
+									<th className="text-right">Hak Kotor</th>
+									<th className="text-right">Potong Bon</th>
+									<th className="text-right">Dibayar Tunai</th>
+									<th className="text-right">Sisa Bon Terbawa</th>
 								</tr>
 							</thead>
 							<tbody>
 								{preview.distribution.keeperSettlements.map((ks) => (
-									<tr
-										key={ks.keeperUserId}
-										className="border-b border-[var(--border-default)]"
-									>
-										<td className="px-2.5 py-2 font-semibold">
+									<tr key={ks.keeperUserId}>
+										<td className="font-semibold text-[var(--mui-text-strong)]">
 											{ks.keeperName}
 										</td>
-										<td className="font-num px-2.5 py-2 text-right">
+										<td className="font-num text-right">
 											{formatIdrString(ks.grossEntitlementIdr)}
 										</td>
-										<td className="font-num px-2.5 py-2 text-right text-[var(--warn-text)]">
+										<td className="font-num text-right text-[var(--mui-warning)]">
 											-{formatIdrString(ks.totalBonIdr)}
 										</td>
-										<td className="font-num px-2.5 py-2 text-right font-bold text-[var(--accent-profit-text)]">
+										<td className="font-num text-right font-bold text-[var(--mui-success)]">
 											{formatIdrString(ks.netCashPayoutIdr)}
 										</td>
-										<td className="font-num px-2.5 py-2 text-right text-[var(--danger-text)]">
+										<td className="font-num text-right text-[var(--mui-danger)]">
 											{formatIdrString(ks.carryoverDebtIdr)}
 										</td>
 									</tr>
@@ -592,38 +585,38 @@ function JuraganTutupBukuPage() {
 				</Card>
 
 				<Card className="space-y-4 lg:col-span-5">
-					<h2 className="text-base font-bold text-[var(--ink-primary)]">
+					<h2 className="text-base font-bold tracking-tight text-[var(--mui-text-strong)]">
 						4. Penarikan Juragan & Rollover Modal
 					</h2>
 
-					<div className="space-y-1.5 rounded-lg bg-[var(--bg-subtle)] p-3 text-sm">
+					<div className="mui-well space-y-1.5 p-3.5 text-sm">
 						<div className="flex justify-between">
-							<span className="text-[var(--ink-muted)]">
+							<span className="text-[var(--mui-text-muted)]">
 								Porsi Laba Juragan
 							</span>
-							<span className="font-num font-semibold">
+							<span className="font-num font-semibold text-[var(--mui-text-strong)]">
 								{formatIdrString(preview.distribution.juraganProfitShareIdr)}
 							</span>
 						</div>
 						<div className="flex justify-between">
-							<span className="text-[var(--ink-muted)]">
+							<span className="text-[var(--mui-text-muted)]">
 								(+) Penggantian Amortisasi Kontrak
 							</span>
-							<span className="font-num font-semibold">
+							<span className="font-num font-semibold text-[var(--mui-text-strong)]">
 								{formatIdrString(
 									preview.distribution.rentReimbursementToJuraganIdr,
 								)}
 							</span>
 						</div>
-						<div className="flex justify-between border-t border-[var(--border-default)] pt-1.5 font-bold">
+						<div className="flex justify-between border-t border-[var(--mui-line-hair)] pt-1.5 font-bold text-[var(--mui-text-strong)]">
 							<span>Total Hak Tarik Juragan</span>
 							<span className="font-num">
 								{formatIdrString(preview.distribution.juraganEntitlementIdr)}
 							</span>
 						</div>
-						<div className="flex justify-between text-xs text-[var(--ink-muted)]">
+						<div className="flex justify-between text-xs text-[var(--mui-text-muted)]">
 							<span>Kas Likuid Tersedia (setelah bayar penjaga)</span>
-							<span className="font-num font-bold text-[var(--ink-primary)]">
+							<span className="font-num font-bold text-[var(--mui-text-strong)]">
 								{formatIdrString(
 									preview.distribution.availableCashAfterKeepersIdr,
 								)}
@@ -632,7 +625,7 @@ function JuraganTutupBukuPage() {
 					</div>
 
 					{preview.distribution.hasLiquidityDeficit ? (
-						<div className="rounded-lg border border-[var(--warn-border)] bg-[var(--warn-bg)] p-3 text-xs font-semibold text-[var(--warn-text)]">
+						<div className="mui-alert mui-alert-warn text-xs font-semibold">
 							Defisit likuiditas terdeteksi (sebagian laba tertahan di
 							penambahan stok/kasbon). Hak penjaga diprioritaskan penuh, dan
 							sisa hak Juragan yang belum ditarik otomatis menjadi Laba Ditahan
@@ -707,8 +700,8 @@ function JuraganTutupBukuPage() {
 						</select>
 					</div>
 
-					<div className="rounded-lg border border-[var(--accent-profit)] bg-[var(--accent-tint)] p-3 text-sm">
-						<div className="flex justify-between">
+					<div className="mui-alert mui-alert-profit flex-col items-stretch gap-1.5 text-sm">
+						<div className="flex justify-between text-[var(--mui-text-strong)]">
 							<span>Laba Ditahan / Tambahan Modal</span>
 							<span className="font-num font-bold">
 								{formatIdrString(
@@ -716,7 +709,7 @@ function JuraganTutupBukuPage() {
 								)}
 							</span>
 						</div>
-						<div className="mt-1 flex justify-between font-bold text-[var(--accent-profit-text)]">
+						<div className="flex justify-between font-bold">
 							<span>Modal Awal Periode Berikutnya</span>
 							<span className="font-num">
 								{formatIdrString(preview.distribution.nextOpeningCapitalIdr)}
@@ -762,46 +755,45 @@ function JuraganTutupBukuPage() {
 					</p>
 				) : (
 					<div className="overflow-x-auto">
-						<table className="w-full min-w-[760px] border-collapse text-sm">
+						<table className="mui-table min-w-[760px]">
 							<thead>
-								<tr className="border-b border-[var(--border-default)] bg-[var(--bg-subtle)] text-left text-xs text-[var(--ink-muted)]">
-									<th className="px-3 py-2">Periode</th>
-									<th className="px-3 py-2 text-right">Omzet</th>
-									<th className="px-3 py-2 text-right">Laba Riil</th>
-									<th className="px-3 py-2 text-right">Shrinkage</th>
-									<th className="px-3 py-2 text-right">Tarik Juragan</th>
-									<th className="px-3 py-2 text-right">Modal Awal Baru</th>
-									<th className="px-3 py-2 text-right">Berita Acara</th>
+								<tr>
+									<th>Periode</th>
+									<th className="text-right">Omzet</th>
+									<th className="text-right">Laba Riil</th>
+									<th className="text-right">Shrinkage</th>
+									<th className="text-right">Tarik Juragan</th>
+									<th className="text-right">Modal Awal Baru</th>
+									<th className="text-right">Berita Acara</th>
 								</tr>
 							</thead>
 							<tbody>
 								{closedPeriods.map((cp) => (
-									<tr
-										key={cp.id}
-										className="border-b border-[var(--border-default)]"
-									>
-										<td className="px-3 py-2">
-											<p className="font-num font-bold">{cp.periodCode}</p>
-											<p className="font-num text-xs text-[var(--ink-muted)]">
+									<tr key={cp.id}>
+										<td>
+											<p className="font-num font-bold text-[var(--mui-text-strong)]">
+												{cp.periodCode}
+											</p>
+											<p className="font-num text-xs text-[var(--mui-text-muted)]">
 												{formatDateTimeWib(cp.startAt)}
 											</p>
 										</td>
-										<td className="font-num px-3 py-2 text-right">
+										<td className="font-num text-right">
 											{formatIdrString(cp.totalSalesIdr)}
 										</td>
-										<td className="font-num px-3 py-2 text-right font-bold text-[var(--accent-profit-text)]">
+										<td className="font-num text-right font-bold text-[var(--mui-success)]">
 											{formatIdrString(cp.realNetProfitIdr)}
 										</td>
-										<td className="font-num px-3 py-2 text-right">
+										<td className="font-num text-right">
 											{formatBpsPercent(cp.shrinkageRateBps)}
 										</td>
-										<td className="font-num px-3 py-2 text-right">
+										<td className="font-num text-right">
 											{formatIdrString(cp.juraganRealizedWithdrawalIdr)}
 										</td>
-										<td className="font-num px-3 py-2 text-right font-bold">
+										<td className="font-num text-right font-bold text-[var(--mui-text-strong)]">
 											{formatIdrString(cp.nextOpeningCapitalIdr)}
 										</td>
-										<td className="px-3 py-2 text-right">
+										<td className="text-right">
 											<Button
 												variant="secondary"
 												size="sm"

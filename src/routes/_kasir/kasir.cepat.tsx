@@ -148,17 +148,15 @@ function KasirCepatPage() {
 
 			{feedback ? (
 				<output
-					className={`block rounded-[10px] border p-3.5 text-sm font-semibold ${
-						feedback.tone === "profit"
-							? "border-[var(--accent-profit)] bg-[var(--accent-tint)] text-[var(--accent-profit-text)]"
-							: "border-[var(--brand-primary)] bg-[var(--danger-bg)] text-[var(--danger-text)]"
+					className={`mui-alert block font-semibold ${
+						feedback.tone === "profit" ? "mui-alert-profit" : "mui-alert-danger"
 					}`}
 				>
 					{feedback.text}
 				</output>
 			) : null}
 
-			<div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="tablist">
+			<div className="mui-tabs" role="tablist">
 				{(
 					[
 						{ id: "KULAKAN", label: "Kulakan Cepat", icon: Receipt },
@@ -180,11 +178,7 @@ function KasirCepatPage() {
 							role="tab"
 							aria-selected={active}
 							onClick={() => setActiveTab(tab.id)}
-							className={`flex min-h-12 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs font-bold sm:text-sm ${
-								active
-									? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white"
-									: "border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
-							}`}
+							className="mui-tab"
 						>
 							<Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
 							<span>{tab.label}</span>
@@ -279,7 +273,7 @@ function KasirCepatPage() {
 							<FieldLabel htmlFor="klk-photo">
 								Foto Struk / Nota (Opsional)
 							</FieldLabel>
-							<label className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-dashed border-[var(--border-strong)] bg-[var(--bg-subtle)] px-3 text-sm font-semibold text-[var(--ink-primary)]">
+							<label className="mui-well flex min-h-11 cursor-pointer items-center justify-center gap-2 px-3 text-sm font-semibold text-[var(--mui-text-strong)] hover:bg-[var(--mui-surface-inset-hover)]">
 								<Camera className="h-4 w-4" aria-hidden="true" />
 								<span>
 									{kulakanPhoto ? "Foto Nota Siap" : "Ambil / Pilih Foto"}
@@ -340,10 +334,7 @@ function KasirCepatPage() {
 						>
 							Simpan Kulakan Cepat
 						</Button>
-						<Link
-							to="/kasir/stok"
-							className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
-						>
+						<Link to="/kasir/stok" className="mui-btn mui-btn-md">
 							Buka Rinci SKU &amp; Stok
 						</Link>
 					</div>
@@ -482,15 +473,15 @@ function KasirCepatPage() {
 						</p>
 					</div>
 
-					<div className="grid grid-cols-2 gap-2">
+					<div className="mui-tray grid grid-cols-2 gap-1 p-1">
 						<button
 							type="button"
 							aria-pressed={bonMode === "CASH"}
 							onClick={() => setBonMode("CASH")}
-							className={`min-h-11 rounded-lg border text-sm font-bold ${
+							className={`min-h-11 rounded-[calc(var(--mui-radius-control-sm)*var(--corner-scale))] px-3 text-sm transition-all ${
 								bonMode === "CASH"
-									? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white"
-									: "border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-primary)]"
+									? "bg-[var(--mui-surface-raised)] font-semibold text-[var(--mui-primary-text)] shadow-[var(--mui-shadow-raised)]"
+									: "font-medium text-[var(--mui-text-muted)] hover:text-[var(--mui-text-strong)]"
 							}`}
 						>
 							Bon Tunai dari Laci
@@ -499,10 +490,10 @@ function KasirCepatPage() {
 							type="button"
 							aria-pressed={bonMode === "GOODS"}
 							onClick={() => setBonMode("GOODS")}
-							className={`min-h-11 rounded-lg border text-sm font-bold ${
+							className={`min-h-11 rounded-[calc(var(--mui-radius-control-sm)*var(--corner-scale))] px-3 text-sm transition-all ${
 								bonMode === "GOODS"
-									? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white"
-									: "border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-primary)]"
+									? "bg-[var(--mui-surface-raised)] font-semibold text-[var(--mui-primary-text)] shadow-[var(--mui-shadow-raised)]"
+									: "font-medium text-[var(--mui-text-muted)] hover:text-[var(--mui-text-strong)]"
 							}`}
 						>
 							Ambil Barang (Nilai HPP)

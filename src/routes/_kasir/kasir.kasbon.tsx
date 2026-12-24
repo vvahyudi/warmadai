@@ -140,7 +140,7 @@ function KasirKasbonPage() {
 			</div>
 
 			{notice ? (
-				<output className="block rounded-[10px] border border-[var(--accent-profit)] bg-[var(--accent-tint)] p-3 text-sm font-semibold text-[var(--accent-profit-text)]">
+				<output className="mui-alert mui-alert-profit block font-semibold">
 					{notice}
 				</output>
 			) : null}
@@ -182,15 +182,15 @@ function KasirKasbonPage() {
 										</div>
 									</div>
 
-									<div className="mt-3 rounded-lg bg-[var(--bg-subtle)] p-2.5">
-										<p className="text-xs text-[var(--ink-muted)]">
+									<div className="mui-well mt-3 p-3">
+										<p className="text-xs text-[var(--mui-text-muted)]">
 											Sisa Kasbon
 										</p>
 										<p
-											className={`font-num text-lg font-bold ${
+											className={`font-num mt-0.5 text-lg font-bold tracking-tight ${
 												hasDebt
-													? "text-[var(--brand-primary-text)]"
-													: "text-[var(--accent-profit-text)]"
+													? "text-[var(--mui-danger)]"
+													: "text-[var(--mui-success)]"
 											}`}
 										>
 											{formatIdrString(c.outstandingDebtIdr)}
@@ -225,37 +225,34 @@ function KasirKasbonPage() {
 					</p>
 				) : (
 					<div className="overflow-x-auto">
-						<table className="w-full min-w-[600px] border-collapse text-sm">
+						<table className="mui-table min-w-[600px]">
 							<thead>
-								<tr className="border-b border-[var(--border-default)] bg-[var(--bg-subtle)] text-left text-xs text-[var(--ink-muted)]">
-									<th className="px-3 py-2">Waktu</th>
-									<th className="px-3 py-2">Pelanggan</th>
-									<th className="px-3 py-2">Jenis</th>
-									<th className="px-3 py-2 text-right">Nominal</th>
-									<th className="px-3 py-2 text-right">Saldo Akhir</th>
-									<th className="px-3 py-2">Keterangan</th>
+								<tr>
+									<th>Waktu</th>
+									<th>Pelanggan</th>
+									<th>Jenis</th>
+									<th className="text-right">Nominal</th>
+									<th className="text-right">Saldo Akhir</th>
+									<th>Keterangan</th>
 								</tr>
 							</thead>
 							<tbody>
 								{data.receivableHistory.map((r) => (
-									<tr
-										key={r.id}
-										className="border-b border-[var(--border-default)]"
-									>
-										<td className="font-num px-3 py-2 text-xs">
+									<tr key={r.id}>
+										<td className="font-num text-xs">
 											{formatDateTimeWib(r.occurredAt)}
 										</td>
-										<td className="px-3 py-2 font-semibold">
+										<td className="font-semibold text-[var(--mui-text-strong)]">
 											{r.customerName}
 										</td>
-										<td className="px-3 py-2 text-xs">{r.entryType}</td>
-										<td className="font-num px-3 py-2 text-right font-semibold">
+										<td className="text-xs">{r.entryType}</td>
+										<td className="font-num text-right font-semibold text-[var(--mui-text-strong)]">
 											{formatIdrString(r.amountSignedIdr)}
 										</td>
-										<td className="font-num px-3 py-2 text-right">
+										<td className="font-num text-right">
 											{formatIdrString(r.balanceAfterIdr)}
 										</td>
-										<td className="px-3 py-2 text-xs text-[var(--ink-muted)]">
+										<td className="text-xs text-[var(--mui-text-muted)]">
 											{r.notes}
 										</td>
 									</tr>
@@ -373,12 +370,12 @@ function KasirKasbonPage() {
 							className={inputClass}
 						/>
 					</div>
-					<label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
+					<label className="mui-well flex min-h-11 items-center gap-2.5 px-3 py-2 text-sm font-semibold text-[var(--mui-text-strong)]">
 						<input
 							type="checkbox"
 							checked={custSub}
 							onChange={(e) => setCustSub(e.target.checked)}
-							className="h-5 w-5"
+							className="mui-checkbox"
 						/>
 						Dapat Harga Langganan
 					</label>

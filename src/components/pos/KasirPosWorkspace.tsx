@@ -10,7 +10,6 @@ import {
 import { Button as UiButton } from "@ui-sdk/react/button";
 import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox";
 import {
-	createDialogController,
 	Dialog,
 	DialogBackdrop,
 	DialogClose,
@@ -58,6 +57,7 @@ import {
 	Check,
 	CheckCircle2,
 	ChevronDown,
+	ChevronRight,
 	LayoutGrid,
 	Minus,
 	Plus,
@@ -249,7 +249,7 @@ export function KasirPosWorkspace({
 	onCreateCustomer,
 }: KasirPosWorkspaceProps) {
 	const searchInputRef = useRef<HTMLInputElement>(null);
-	const [bulkDialog] = useState(() => createDialogController<KasirProduct>());
+	const [drawerProductId, setDrawerProductId] = useState<string | null>(null);
 
 	const [search, setSearch] = useState("");
 	const [activeTab, setActiveTab] = useState<KasirTab>(() => {
@@ -438,6 +438,36 @@ export function KasirPosWorkspace({
 		}
 		return map;
 	}, [cart]);
+
+	const cartProductCountMap = useMemo(() => {
+		const map = new Map<string, number>();
+		for (const item of cart) {
+			const add = item.isBulkRupiah ? 1 : Number(item.qtyUnitMilli) / 1000;
+			map.set(item.productId, (map.get(item.productId) ?? 0) + add);
+		}
+		return map;
+	}, [cart]);
+
+	const drawerProduct = drawerProductId
+		? (productById.get(drawerProductId) ?? null)
+		: null;
+
+	const openProductDrawer = (product: KasirProduct) => {
+		setMobileCartOpen(false);
+		setBulkNominalInput("10000");
+		setDrawerProductId(product.id);
+	};
+
+	const decrementUnitInCart = (productId: string, unitId: string) => {
+		const key = `${productId}:${unitId}:std`;
+		setCart((prev) =>
+			prev
+				.map((c) =>
+					c.key === key ? { ...c, qtyUnitMilli: c.qtyUnitMilli - 1_000n } : c,
+				)
+				.filter((c) => c.qtyUnitMilli > 0n),
+		);
+	};
 
 	const addUnitToCart = (
 		product: KasirProduct,
@@ -731,7 +761,7 @@ export function KasirPosWorkspace({
 								setSearch("");
 								selectTab("ALL");
 							}}
-							className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 text-sm font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
+							className="mui-btn mui-btn-md"
 						>
 							{isSearching ? "Bersihkan Pencarian" : "Tampilkan Semua Barang"}
 						</UiButton>
@@ -743,95 +773,95 @@ export function KasirPosWorkspace({
 		return (
 			<div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
 				{filteredProducts.map((product) => {
-					const bulkInCart = cartBulkCountMap.get(product.id) ?? 0;
+					const sellableUnits = product.units.filter((u) => u.isSellable);
+					const primaryUnit =
+						sellableUnits.find((u) => u.tierOrder === 0) ?? sellableUnits[0];
+					const primaryPrice = primaryUnit
+						? pricingTier === "MEMBER" && primaryUnit.priceMemberIdr
+							? primaryUnit.priceMemberIdr
+							: primaryUnit.priceRegularIdr
+						: null;
+					const inCartCount = cartProductCountMap.get(product.id) ?? 0;
 					const categoryLabel = product.categoryId
 						? categoryNameById.get(product.categoryId)
 						: null;
+					const isBulkCurah = product.productType === "BULK_CURAH";
+					const optionSummaryParts: string[] = [];
+					if (sellableUnits.length > 1) {
+						optionSummaryParts.push(`${sellableUnits.length} satuan`);
+					}
+					if (isBulkCurah) {
+						optionSummaryParts.push("Curah Rp");
+					}
+					const optionSummary = optionSummaryParts.join(" · ");
+
 					return (
 						<article
 							key={product.id}
-							className="flex flex-col justify-between gap-2.5 rounded-2xl border border-[var(--border-default)] [background:var(--pastel-card)] p-3.5 shadow-[var(--shadow-soft)]"
+							className={cn(
+								"mui-sheet mui-sheet-interactive relative flex flex-col justify-between gap-3 p-3.5",
+								inCartCount > 0 &&
+									"bg-[var(--mui-success-surface)] shadow-[inset_0_1px_0_var(--mui-highlight),0_0_0_1.5px_var(--mui-success-line),0_3px_8px_-3px_var(--mui-shade-2)]",
+							)}
 						>
 							<div className="flex items-start justify-between gap-2">
 								<div className="min-w-0">
 									<div className="flex flex-wrap items-center gap-1.5">
-										<h3 className="text-sm font-bold leading-snug text-[var(--ink-primary)]">
+										<h3 className="text-sm font-bold leading-snug text-[var(--mui-text-strong)]">
 											{product.name}
 										</h3>
 										{categoryLabel &&
 										(isSearching || effectiveTab === "ALL") ? (
-											<span className="rounded-md bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--ink-muted)]">
+											<span className="mui-badge min-h-5 px-1.5 py-0 text-[11px] font-medium">
 												{categoryLabel}
 											</span>
 										) : null}
 									</div>
-									<p className="font-num mt-0.5 text-xs text-[var(--ink-muted)]">
+									<p className="font-num mt-0.5 truncate text-xs text-[var(--mui-text-muted)]">
 										Stok: {product.tierBreakdownText} ({product.stockQtyDisplay}
 										)
 									</p>
 								</div>
-								{product.isLowStock ? (
-									<StatusBadge tone="warn">Menipis</StatusBadge>
-								) : null}
+								<div className="flex shrink-0 items-center gap-1">
+									{inCartCount > 0 ? (
+										<span className="mui-badge mui-badge-profit font-num min-h-5 px-1.5 py-0 text-[11px]">
+											x{inCartCount}
+										</span>
+									) : null}
+									{product.isLowStock ? (
+										<StatusBadge tone="warn">Menipis</StatusBadge>
+									) : null}
+								</div>
 							</div>
 
-							<div className="flex flex-wrap gap-1.5">
-								{product.units
-									.filter((u) => u.isSellable)
-									.map((u) => {
-										const price =
-											pricingTier === "MEMBER" && u.priceMemberIdr
-												? u.priceMemberIdr
-												: u.priceRegularIdr;
-										const qtyInCart =
-											Number(
-												cartUnitQtyMap.get(`${product.id}:${u.id}`) ?? 0n,
-											) / 1000;
-										return (
-											<UiButton
-												key={u.id}
-												type="button"
-												onClick={() => addUnitToCart(product, u)}
-												className={cn(
-													"inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-left text-xs font-semibold transition-colors active:scale-[0.98]",
-													qtyInCart > 0
-														? "border-[var(--accent-profit)] [background:var(--pastel-mint-wash)] text-[var(--ink-primary)]"
-														: "border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--brand-primary)] hover:[background:var(--pastel-rose-wash)]",
-												)}
-											>
-												<span className="sr-only">{product.name} </span>
-												<span>+ {u.unitName}</span>{" "}
-												<span className="font-num font-bold text-[var(--brand-primary-text)]">
-													{formatIdrString(price)}
-												</span>
-												{qtyInCart > 0 ? (
-													<>
-														{" "}
-														<span className="font-num rounded-md [background:var(--gradient-profit)] px-1.5 py-0.5 text-[11px] font-bold text-white">
-															x{qtyInCart}
-														</span>
-													</>
-												) : null}
-											</UiButton>
-										);
-									})}
-
-								{product.productType === "BULK_CURAH" ? (
-									<DialogTrigger
-										controller={bulkDialog}
-										payload={product}
-										className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[var(--accent-profit)] [background:var(--pastel-mint-wash)] px-2.5 py-1.5 text-xs font-bold text-[var(--accent-profit-text)] transition-colors hover:opacity-90 active:scale-[0.98]"
-									>
-										<Scale className="h-3.5 w-3.5" aria-hidden="true" />
-										<span>Curah Rp</span>
-										<span className="sr-only"> {product.name}</span>
-										{bulkInCart > 0 ? (
-											<span className="font-num rounded-md [background:var(--gradient-profit)] px-1.5 py-0.5 text-[11px] font-bold text-white">
-												x{bulkInCart}
+							<div className="flex items-center justify-between gap-2 border-t border-[var(--mui-line-hair)] pt-2.5">
+								<div className="min-w-0">
+									{primaryUnit && primaryPrice ? (
+										<p className="flex flex-wrap items-baseline gap-1">
+											<span className="font-num text-sm font-bold text-[var(--mui-primary-text)]">
+												{formatIdrString(primaryPrice)}
 											</span>
-										) : null}
-									</DialogTrigger>
-								) : null}
+											<span className="text-xs text-[var(--mui-text-muted)]">
+												/ {primaryUnit.unitName}
+											</span>
+										</p>
+									) : null}
+									{optionSummary ? (
+										<p className="mt-0.5 text-[11px] font-medium text-[var(--mui-text-muted)]">
+											{optionSummary}
+										</p>
+									) : null}
+								</div>
+
+								<UiButton
+									type="button"
+									onClick={() => openProductDrawer(product)}
+									className="mui-btn mui-btn-sm static shrink-0 px-3 text-xs after:absolute after:inset-0 after:content-['']"
+								>
+									<span>Pilih</span>
+									<span className="sr-only"> {product.name}</span>
+									<ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+								</UiButton>
 							</div>
 						</article>
 					);
@@ -852,15 +882,13 @@ export function KasirPosWorkspace({
 					<div className="flex items-center gap-2">
 						{mode === "desktop" ? (
 							<>
-								<h2 className="text-base font-bold text-[var(--ink-primary)]">
+								<h2 className="text-base font-bold tracking-tight text-[var(--mui-text-strong)]">
 									Keranjang
 								</h2>
-								<span className="font-num inline-flex h-6 min-w-6 items-center justify-center rounded-md border border-[var(--border-default)] bg-[var(--bg-subtle)] px-1.5 text-xs font-bold text-[var(--ink-primary)]">
-									{cart.length}
-								</span>
+								<span className="mui-badge font-num">{cart.length}</span>
 							</>
 						) : (
-							<span className="font-num inline-flex items-center rounded-md border border-[var(--border-default)] bg-[var(--bg-subtle)] px-2 py-1 text-xs font-bold text-[var(--ink-primary)]">
+							<span className="mui-badge font-num">
 								{cart.length} item dipilih
 							</span>
 						)}
@@ -874,30 +902,30 @@ export function KasirPosWorkspace({
 								}
 							}}
 						>
-							<AlertDialogTrigger className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--danger-text)] hover:border-[var(--brand-primary)] hover:bg-[var(--danger-bg)]">
+							<AlertDialogTrigger className="mui-btn mui-btn-sm mui-btn-danger px-2.5 text-xs lg:min-h-9">
 								<Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
 								Kosongkan Keranjang
 							</AlertDialogTrigger>
 							<AlertDialogBackdrop />
 							<AlertDialogContent>
 								<div className="space-y-2 p-5">
-									<AlertDialogTitle className="text-base font-bold text-[var(--ink-primary)]">
+									<AlertDialogTitle className="text-base font-bold tracking-tight text-[var(--mui-text-strong)]">
 										Kosongkan keranjang belanja?
 									</AlertDialogTitle>
-									<AlertDialogDescription className="text-sm text-[var(--ink-muted)]">
+									<AlertDialogDescription className="text-sm text-[var(--mui-text-muted)]">
 										Seluruh {cart.length} item di keranjang (
 										{formatIdrString(cartTotalIdr)}) akan dihapus dari daftar
 										transaksi saat ini.
 									</AlertDialogDescription>
 								</div>
-								<div className="flex flex-wrap justify-end gap-2 border-t border-[var(--border-default)] bg-[var(--bg-subtle)]/50 px-5 py-3">
-									<AlertDialogClose className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 text-sm font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]">
+								<div className="flex flex-wrap justify-end gap-2 border-t border-[var(--mui-line-hair)] bg-[var(--mui-surface-tray)] px-5 py-3">
+									<AlertDialogClose className="mui-btn mui-btn-md">
 										Tetap Lanjut
 									</AlertDialogClose>
 									<AlertDialogClose
 										value="confirm"
 										data-agent-confirm="Menghapus seluruh item dari keranjang kasir saat ini"
-										className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[var(--brand-primary)] px-4 text-sm font-bold text-white hover:bg-[var(--brand-primary-hover)]"
+										className="mui-btn mui-btn-md mui-btn-danger-solid"
 									>
 										Ya, Bersihkan Keranjang
 									</AlertDialogClose>
@@ -915,18 +943,18 @@ export function KasirPosWorkspace({
 							setPricingTier(next);
 						}
 					}}
-					className="grid w-full grid-cols-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-subtle)] p-1"
+					className="grid w-full grid-cols-2"
 				>
-					<SegmentedControlIndicator className="[background:var(--gradient-brand)] shadow-[var(--shadow-brand)]" />
+					<SegmentedControlIndicator />
 					<SegmentedControlItem
 						value="REGULAR"
-						className="inline-flex min-h-9 items-center justify-center rounded-lg px-3 text-xs font-bold text-[var(--ink-primary)] transition-colors data-[checked]:text-white"
+						className="inline-flex min-h-9 items-center justify-center px-3 text-xs"
 					>
 						Umum
 					</SegmentedControlItem>
 					<SegmentedControlItem
 						value="MEMBER"
-						className="inline-flex min-h-9 items-center justify-center rounded-lg px-3 text-xs font-bold text-[var(--ink-primary)] transition-colors data-[checked]:text-white"
+						className="inline-flex min-h-9 items-center justify-center px-3 text-xs"
 					>
 						Langganan
 					</SegmentedControlItem>
@@ -935,11 +963,11 @@ export function KasirPosWorkspace({
 
 			<div className="min-h-0 flex-1 overflow-y-auto pr-0.5">
 				{cart.length === 0 ? (
-					<div className="rounded-xl border border-dashed border-[var(--border-strong)] [background:var(--pastel-rose-wash)]/55 px-4 py-8 text-center">
-						<p className="text-sm font-semibold text-[var(--ink-primary)]">
+					<div className="mui-tray px-4 py-8 text-center">
+						<p className="text-sm font-semibold text-[var(--mui-text-strong)]">
 							Keranjang masih kosong
 						</p>
-						<p className="mt-1 text-xs text-[var(--ink-muted)]">
+						<p className="mt-1 text-xs text-[var(--mui-text-muted)]">
 							Ketuk tombol Quick-Pad atau pilih satuan produk di samping.
 						</p>
 					</div>
@@ -960,15 +988,15 @@ export function KasirPosWorkspace({
 							return (
 								<li
 									key={item.key}
-									className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 py-2"
+									className="mui-sheet mui-sheet-flat flex items-center justify-between gap-2 rounded-[calc(var(--mui-radius-control-lg)*var(--corner-scale))] px-2.5 py-2"
 								>
 									<div className="min-w-0 flex-1">
-										<p className="truncate text-sm font-semibold text-[var(--ink-primary)]">
+										<p className="truncate text-sm font-semibold text-[var(--mui-text-strong)]">
 											{item.productName}
 										</p>
-										<p className="font-num text-xs text-[var(--ink-muted)]">
+										<p className="font-num text-xs text-[var(--mui-text-muted)]">
 											{qtyDisplay} |{" "}
-											<span className="font-bold text-[var(--ink-primary)]">
+											<span className="font-bold text-[var(--mui-text-strong)]">
 												{formatIdrString(lineTotal)}
 											</span>
 										</p>
@@ -993,7 +1021,7 @@ export function KasirPosWorkspace({
 																.filter((c) => c.qtyUnitMilli > 0n),
 														)
 													}
-													className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]"
+													className="mui-btn mui-btn-sm h-11 w-11 p-0 lg:h-9 lg:min-h-9 lg:w-9"
 												>
 													<Minus className="h-4 w-4" aria-hidden="true" />
 												</UiButton>
@@ -1012,7 +1040,7 @@ export function KasirPosWorkspace({
 															),
 														)
 													}
-													className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]"
+													className="mui-btn mui-btn-sm h-11 w-11 p-0 lg:h-9 lg:min-h-9 lg:w-9"
 												>
 													<Plus className="h-4 w-4" aria-hidden="true" />
 												</UiButton>
@@ -1026,7 +1054,7 @@ export function KasirPosWorkspace({
 													prev.filter((c) => c.key !== item.key),
 												)
 											}
-											className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--danger-text)] hover:border-[var(--brand-primary)] hover:bg-[var(--danger-bg)]"
+											className="mui-btn mui-btn-sm mui-btn-danger h-11 w-11 p-0 lg:h-9 lg:min-h-9 lg:w-9"
 										>
 											<Trash2 className="h-4 w-4" aria-hidden="true" />
 										</UiButton>
@@ -1038,14 +1066,14 @@ export function KasirPosWorkspace({
 				)}
 			</div>
 
-			<div className="shrink-0 space-y-2.5 border-t border-[var(--border-default)] pt-2.5">
-				<div className="flex items-baseline justify-between gap-2 rounded-xl border border-[var(--border-default)] [background:var(--pastel-summary-wash)] px-3 py-2">
-					<span className="text-sm font-semibold text-[var(--ink-muted)]">
+			<div className="shrink-0 space-y-2.5 border-t border-[var(--mui-line-hair)] pt-2.5">
+				<div className="mui-well flex items-baseline justify-between gap-2 px-3 py-2.5">
+					<span className="text-sm font-semibold text-[var(--mui-text-muted)]">
 						Total Bayar
 					</span>
 					<output
 						aria-label="Total Bayar"
-						className="font-num text-xl font-bold text-[var(--ink-primary)] sm:text-2xl"
+						className="font-num text-xl font-bold tracking-tight text-[var(--mui-text-strong)] sm:text-2xl"
 					>
 						{formatIdrString(cartTotalIdr)}
 					</output>
@@ -1063,14 +1091,14 @@ export function KasirPosWorkspace({
 							setPaymentMethod(next);
 						}
 					}}
-					className="grid w-full grid-cols-3 rounded-xl border border-[var(--border-default)] bg-[var(--bg-subtle)] p-1"
+					className="grid w-full grid-cols-3"
 				>
-					<SegmentedControlIndicator className="[background:var(--gradient-brand)] shadow-[var(--shadow-brand)]" />
+					<SegmentedControlIndicator />
 					{PAYMENT_OPTIONS.map((m) => (
 						<SegmentedControlItem
 							key={m.value}
 							value={m.value}
-							className="inline-flex min-h-10 items-center justify-center rounded-lg px-2 text-xs font-bold text-[var(--ink-primary)] transition-colors sm:text-sm data-[checked]:text-white"
+							className="inline-flex min-h-10 items-center justify-center px-2 text-xs sm:text-sm"
 						>
 							{m.label}
 						</SegmentedControlItem>
@@ -1081,20 +1109,18 @@ export function KasirPosWorkspace({
 					<div className="space-y-2">
 						<Field className="space-y-1.5">
 							<div className="flex items-center justify-between gap-2">
-								<FieldLabel className="text-xs font-semibold text-[var(--ink-primary)]">
+								<FieldLabel className="text-xs font-semibold text-[var(--mui-text-strong)]">
 									Uang Diterima (Rp)
 								</FieldLabel>
 								{cashShortfallIdr > 0n ? (
-									<span className="font-num rounded bg-[var(--danger-bg)] px-2 py-0.5 text-xs font-bold text-[var(--danger-text)]">
+									<span className="mui-badge mui-badge-danger font-num">
 										Kurang {formatIdrString(cashShortfallIdr)}
 									</span>
 								) : (
 									<span
 										className={cn(
-											"font-num rounded px-2 py-0.5 text-xs font-bold",
-											changeIdr > 0n
-												? "bg-[var(--accent-tint)] text-[var(--accent-profit-text)]"
-												: "bg-[var(--bg-subtle)] text-[var(--ink-muted)]",
+											"mui-badge font-num",
+											changeIdr > 0n && "mui-badge-profit",
 										)}
 									>
 										Kembalian: {formatIdrString(changeIdr)}
@@ -1109,7 +1135,7 @@ export function KasirPosWorkspace({
 								onValueChange={(val) => {
 									setCashReceivedInput(val.replace(/[^0-9]/g, ""));
 								}}
-								className="font-num min-h-11 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-base font-bold text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]"
+								className="mui-input font-num text-base font-bold"
 							/>
 						</Field>
 
@@ -1130,7 +1156,7 @@ export function KasirPosWorkspace({
 											chip.val === 0n ? "" : chip.val.toString(),
 										)
 									}
-									className="font-num min-h-11 rounded-lg border border-[var(--border-default)] bg-[var(--bg-subtle)] px-2 text-xs font-semibold text-[var(--ink-primary)] hover:border-[var(--border-strong)] lg:min-h-9"
+									className="mui-btn mui-btn-sm font-num px-2 text-xs lg:min-h-9"
 								>
 									{chip.label}
 								</UiButton>
@@ -1140,12 +1166,9 @@ export function KasirPosWorkspace({
 				) : null}
 
 				{paymentMethod === "QRIS_TRANSFER" && cartTotalIdr > 0n ? (
-					<div className="flex items-start gap-2.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-subtle)]/60 p-3">
-						<QrCode
-							className="mt-0.5 h-4 w-4 shrink-0 text-[var(--brand-primary-text)]"
-							aria-hidden="true"
-						/>
-						<p className="text-xs leading-relaxed text-[var(--ink-primary)]">
+					<div className="mui-alert mui-alert-info flex-nowrap items-start gap-2.5 p-3">
+						<QrCode className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+						<p className="text-xs leading-relaxed text-[var(--mui-text-strong)]">
 							Pastikan bukti transfer QRIS sebesar{" "}
 							<strong className="font-num">
 								{formatIdrString(cartTotalIdr)}
@@ -1159,7 +1182,7 @@ export function KasirPosWorkspace({
 					<div className="space-y-2">
 						<Field className="space-y-1.5">
 							<div className="flex items-center justify-between gap-2">
-								<FieldLabel className="text-xs font-semibold text-[var(--ink-primary)]">
+								<FieldLabel className="text-xs font-semibold text-[var(--mui-text-strong)]">
 									Pelanggan Kasbon
 								</FieldLabel>
 								<Dialog
@@ -1169,25 +1192,25 @@ export function KasirPosWorkspace({
 										if (!open) setNewCustError(null);
 									}}
 								>
-									<DialogTrigger className="inline-flex min-h-9 items-center gap-1 rounded-md px-2 text-xs font-bold text-[var(--brand-primary-text)] hover:bg-[var(--brand-tint)]">
+									<DialogTrigger className="mui-btn mui-btn-sm mui-btn-quiet px-2 text-xs font-semibold text-[var(--mui-primary-text)] lg:min-h-9">
 										<UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
 										Tambah Pelanggan Baru
 									</DialogTrigger>
 									<DialogBackdrop />
 									<DialogContent>
-										<div className="flex items-start justify-between gap-3 border-b border-[var(--border-default)] [background:var(--pastel-rose-wash)] px-5 py-4">
+										<div className="flex items-start justify-between gap-3 border-b border-[var(--mui-line-hair)] px-5 py-4">
 											<div>
-												<DialogTitle className="text-base font-bold text-[var(--ink-primary)]">
+												<DialogTitle className="text-base font-bold tracking-tight text-[var(--mui-text-strong)]">
 													Daftar Pelanggan Baru
 												</DialogTitle>
-												<DialogDescription className="mt-0.5 text-xs text-[var(--ink-muted)]">
+												<DialogDescription className="mt-0.5 text-xs text-[var(--mui-text-muted)]">
 													Catat pelanggan untuk kasbon atau harga khusus
 													langganan.
 												</DialogDescription>
 											</div>
 											<DialogClose
 												aria-label="Tutup form pelanggan baru"
-												className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--border-default)] text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
+												className="mui-btn mui-btn-quiet mui-btn-square"
 											>
 												<X className="h-4 w-4" aria-hidden="true" />
 											</DialogClose>
@@ -1197,50 +1220,50 @@ export function KasirPosWorkspace({
 											{newCustError ? (
 												<p
 													role="alert"
-													className="rounded-lg border border-[var(--brand-primary)] bg-[var(--danger-bg)] px-3 py-2 text-xs font-semibold text-[var(--danger-text)]"
+													className="mui-alert mui-alert-danger py-2 text-xs font-semibold"
 												>
 													{newCustError}
 												</p>
 											) : null}
 											<Field className="space-y-1.5">
-												<FieldLabel className="text-sm font-semibold text-[var(--ink-primary)]">
+												<FieldLabel className="text-sm font-semibold text-[var(--mui-text-strong)]">
 													Nama Pelanggan Baru
 												</FieldLabel>
 												<Input
 													value={newCustName}
 													onValueChange={setNewCustName}
 													placeholder="Nama pelanggan atau warung"
-													className="min-h-11 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]"
+													className="mui-input"
 												/>
 											</Field>
 											<Field className="space-y-1.5">
-												<FieldLabel className="text-sm font-semibold text-[var(--ink-primary)]">
+												<FieldLabel className="text-sm font-semibold text-[var(--mui-text-strong)]">
 													Nomor HP Pelanggan
 												</FieldLabel>
 												<Input
 													value={newCustPhone}
 													onValueChange={setNewCustPhone}
 													placeholder="08..."
-													className="min-h-11 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]"
+													className="mui-input"
 												/>
 											</Field>
-											<Field className="flex flex-row items-start gap-3 rounded-lg border border-[var(--border-default)] bg-[var(--bg-subtle)]/40 p-3">
+											<Field className="mui-well flex flex-row items-start gap-3 p-3">
 												<Checkbox
 													checked={newCustSubscriber}
 													onCheckedChange={(checked) =>
 														setNewCustSubscriber(checked === true)
 													}
-													className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border border-[var(--border-strong)] bg-[var(--bg-surface)] text-white data-[checked]:border-[var(--brand-primary)] data-[checked]:bg-[var(--brand-primary)]"
+													className="mui-checkbox mt-0.5"
 												>
 													<CheckboxIndicator>
 														<Check className="h-3.5 w-3.5" aria-hidden="true" />
 													</CheckboxIndicator>
 												</Checkbox>
 												<div className="space-y-0.5">
-													<FieldLabel className="text-sm font-semibold text-[var(--ink-primary)]">
+													<FieldLabel className="text-sm font-semibold text-[var(--mui-text-strong)]">
 														Aktifkan Harga Langganan
 													</FieldLabel>
-													<FieldDescription className="text-xs text-[var(--ink-muted)]">
+													<FieldDescription className="text-xs text-[var(--mui-text-muted)]">
 														Tarif langganan aktif otomatis saat pelanggan ini
 														dipilih.
 													</FieldDescription>
@@ -1248,15 +1271,15 @@ export function KasirPosWorkspace({
 											</Field>
 										</div>
 
-										<div className="flex flex-wrap justify-end gap-2 border-t border-[var(--border-default)] bg-[var(--bg-subtle)]/50 px-5 py-3">
-											<DialogClose className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 text-sm font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]">
+										<div className="flex flex-wrap justify-end gap-2 border-t border-[var(--mui-line-hair)] bg-[var(--mui-surface-tray)] px-5 py-3">
+											<DialogClose className="mui-btn mui-btn-md">
 												Batal Tambah
 											</DialogClose>
 											<UiButton
 												type="button"
 												disabled={isSavingCustomer}
 												onClick={() => void handleQuickAddCustomer()}
-												className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[var(--brand-primary)] px-4 text-sm font-bold text-white hover:bg-[var(--brand-primary-hover)]"
+												className="mui-btn mui-btn-md mui-btn-primary"
 											>
 												{isSavingCustomer ? "Menyimpan..." : "Simpan Pelanggan"}
 											</UiButton>
@@ -1272,22 +1295,22 @@ export function KasirPosWorkspace({
 								placeholder="Pilih pelanggan kasbon..."
 								presentation="auto"
 							>
-								<SelectTrigger className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-left text-sm font-medium text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]/50">
-									<SelectValue className="truncate data-[placeholder]:text-[var(--ink-muted)]" />
+								<SelectTrigger className="mui-input flex items-center justify-between gap-2 text-left font-medium">
+									<SelectValue className="truncate data-[placeholder]:text-[var(--mui-text-muted)]" />
 									<ChevronDown
-										className="h-4 w-4 shrink-0 text-[var(--ink-muted)]"
+										className="h-4 w-4 shrink-0 text-[var(--mui-text-muted)]"
 										aria-hidden="true"
 									/>
 								</SelectTrigger>
 								<SelectContent>
-									<div className="border-b border-[var(--border-default)] pb-1.5">
+									<div className="border-b border-[var(--mui-line-hair)] pb-1.5">
 										<SelectInput
 											aria-label="Cari nama pelanggan kasbon"
 											placeholder="Cari nama pelanggan..."
-											className="min-h-10 w-full rounded-md border border-[var(--border-default)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]"
+											className="mui-input min-h-10 py-1.5 text-sm"
 										/>
 									</div>
-									<SelectEmpty className="px-3 py-4 text-center text-xs text-[var(--ink-muted)] empty:hidden">
+									<SelectEmpty className="px-3 py-4 text-center text-xs text-[var(--mui-text-muted)] empty:hidden">
 										Pelanggan tidak ditemukan.
 									</SelectEmpty>
 									<SelectList className="pt-1">
@@ -1296,18 +1319,18 @@ export function KasirPosWorkspace({
 												key={c.id}
 												value={c.id}
 												label={c.name}
-												className="flex min-h-11 items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-sm text-[var(--ink-primary)]"
+												className="flex min-h-11 items-center justify-between gap-2 px-2.5 py-1.5 text-sm text-[var(--mui-text-strong)]"
 											>
 												<div className="min-w-0 flex-1">
 													<p className="truncate font-semibold">
 														{c.name}
 														{c.isSubscriber ? " (Langganan)" : ""}
 													</p>
-													<p className="font-num text-xs text-[var(--ink-muted)]">
+													<p className="font-num text-xs text-[var(--mui-text-muted)]">
 														Utang: {formatIdrString(c.outstandingDebtIdr)}
 													</p>
 												</div>
-												<SelectItemIndicator className="shrink-0 text-[var(--brand-primary-text)]">
+												<SelectItemIndicator className="shrink-0 text-[var(--mui-primary-text)]">
 													<Check className="h-4 w-4" aria-hidden="true" />
 												</SelectItemIndicator>
 											</SelectItem>
@@ -1318,11 +1341,11 @@ export function KasirPosWorkspace({
 						</Field>
 
 						{selectedCustomer ? (
-							<div className="flex items-center justify-between rounded-xl border border-[var(--warn-border)] [background:var(--pastel-peach-wash)] px-3 py-2 text-xs">
-								<span className="font-semibold text-[var(--warn-text)]">
+							<div className="mui-alert mui-alert-warn items-center justify-between px-3 py-2 text-xs">
+								<span className="font-semibold">
 									Saldo Kasbon {selectedCustomer.name}
 								</span>
-								<span className="font-num font-bold text-[var(--ink-primary)]">
+								<span className="font-num font-bold text-[var(--mui-text-strong)]">
 									{formatIdrString(selectedCustomer.outstandingDebtIdr)}
 								</span>
 							</div>
@@ -1335,7 +1358,7 @@ export function KasirPosWorkspace({
 					disabled={cart.length === 0 || isCheckingOut || !activeShift}
 					data-agent-confirm={checkoutConfirmText}
 					onClick={() => void handleCheckout()}
-					className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl [background:var(--gradient-profit)] px-4 py-2.5 text-sm font-bold text-white shadow-[var(--shadow-profit)] transition-colors hover:[background:var(--gradient-profit-hover)] active:scale-[0.99] sm:text-base"
+					className="mui-btn mui-btn-lg mui-btn-accent w-full"
 				>
 					{!activeShift
 						? "Buka Shift Dulu untuk Checkout"
@@ -1352,18 +1375,16 @@ export function KasirPosWorkspace({
 			{!activeShift ? (
 				<div
 					role="alert"
-					className="flex flex-col items-start justify-between gap-3 rounded-2xl border border-[var(--warn-border)] [background:var(--pastel-peach-wash)] p-3.5 shadow-[var(--shadow-soft)] sm:flex-row sm:items-center"
+					className="mui-alert mui-alert-warn flex-col items-start justify-between gap-3 p-3.5 sm:flex-row sm:items-center"
 				>
 					<div className="flex items-start gap-2.5">
 						<AlertTriangle
-							className="mt-0.5 h-5 w-5 shrink-0 text-[var(--warn-text)]"
+							className="mt-0.5 h-5 w-5 shrink-0"
 							aria-hidden="true"
 						/>
 						<div>
-							<p className="text-sm font-bold text-[var(--warn-text)]">
-								Sesi shift belum dibuka
-							</p>
-							<p className="text-xs text-[var(--ink-primary)] sm:text-sm">
+							<p className="text-sm font-bold">Sesi shift belum dibuka</p>
+							<p className="text-xs text-[var(--mui-text-strong)] sm:text-sm">
 								Buka shift dengan hitung kas awal laci terlebih dahulu agar
 								seluruh transaksi 24 jam tercatat rapi.
 							</p>
@@ -1377,12 +1398,12 @@ export function KasirPosWorkspace({
 				<output
 					aria-live="polite"
 					className={cn(
-						"block rounded-[10px] border p-3.5",
+						"mui-alert block p-3.5",
 						checkoutBanner.tone === "profit"
-							? "border-[var(--accent-profit)] bg-[var(--accent-tint)] text-[var(--accent-profit-text)]"
+							? "mui-alert-profit"
 							: checkoutBanner.tone === "warn"
-								? "border-[var(--warn-border)] bg-[var(--warn-bg)] text-[var(--warn-text)]"
-								: "border-[var(--brand-primary)] bg-[var(--danger-bg)] text-[var(--danger-text)]",
+								? "mui-alert-warn"
+								: "mui-alert-danger",
 					)}
 				>
 					<div className="flex items-start justify-between gap-2">
@@ -1396,7 +1417,7 @@ export function KasirPosWorkspace({
 								{checkoutBanner.details.map((d) => (
 									<p
 										key={d}
-										className="mt-0.5 text-xs font-medium text-[var(--ink-primary)]"
+										className="mt-0.5 text-xs font-medium text-[var(--mui-text-strong)]"
 									>
 										{d}
 									</p>
@@ -1406,7 +1427,7 @@ export function KasirPosWorkspace({
 						<UiButton
 							type="button"
 							onClick={() => setCheckoutBanner(null)}
-							className="min-h-9 rounded-md px-2 text-xs font-bold underline"
+							className="mui-btn mui-btn-sm mui-btn-quiet px-2 text-xs font-semibold lg:min-h-9"
 						>
 							Tutup Notifikasi
 						</UiButton>
@@ -1418,19 +1439,16 @@ export function KasirPosWorkspace({
 				<section className="min-w-0 space-y-3 lg:col-span-8">
 					<div className="flex flex-wrap items-center justify-between gap-2">
 						<div className="flex items-center gap-2">
-							<h1 className="text-lg font-bold tracking-tight text-[var(--ink-primary)]">
+							<h1 className="text-lg font-bold tracking-tight text-[var(--mui-text-strong)]">
 								Kasir 24 Jam
 							</h1>
-							<span className="font-num rounded-md border border-[var(--border-default)] bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--ink-muted)]">
+							<span className="mui-badge font-num">
 								{activeProducts.length} produk aktif
 							</span>
 						</div>
-						<p className="hidden text-xs text-[var(--ink-muted)] sm:block">
-							Tekan{" "}
-							<kbd className="font-num rounded border border-[var(--border-strong)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[11px] font-bold text-[var(--ink-primary)]">
-								/
-							</kbd>{" "}
-							untuk fokus cari atau scan barcode
+						<p className="hidden text-xs text-[var(--mui-text-muted)] sm:block">
+							Tekan <kbd className="mui-kbd">/</kbd> untuk fokus cari atau scan
+							barcode
 						</p>
 					</div>
 
@@ -1441,14 +1459,14 @@ export function KasirPosWorkspace({
 						}}
 						className="space-y-3"
 					>
-						<div className="space-y-2.5 rounded-2xl border border-[var(--border-default)] [background:var(--pastel-card)] p-3 shadow-[var(--shadow-soft)]">
+						<div className="mui-sheet space-y-2.5 p-3">
 							<Field>
 								<FieldLabel className="sr-only">
 									Cari barang, SKU, atau barcode
 								</FieldLabel>
-								<InputGroup className="flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3">
+								<InputGroup className="mui-input-group">
 									<Search
-										className="h-4 w-4 shrink-0 text-[var(--ink-muted)]"
+										className="h-4 w-4 shrink-0 text-[var(--mui-text-muted)]"
 										aria-hidden="true"
 									/>
 									<Input
@@ -1463,11 +1481,11 @@ export function KasirPosWorkspace({
 											}
 										}}
 										placeholder="Cari barang, SKU, atau scan barcode..."
-										className="min-h-10 min-w-0 flex-1 bg-transparent py-2 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]"
+										className="min-h-10 min-w-0 flex-1 bg-transparent py-2 text-sm text-[var(--mui-text-strong)] placeholder:text-[var(--mui-text-muted)]"
 									/>
 									<InputClear
 										aria-label="Hapus kata pencarian"
-										className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
+										className="mui-btn mui-btn-quiet h-9 w-9 min-h-0 p-0"
 									>
 										<X className="h-4 w-4" aria-hidden="true" />
 									</InputClear>
@@ -1476,7 +1494,7 @@ export function KasirPosWorkspace({
 
 							<TabsList
 								aria-label="Kategori katalog kasir"
-								className="no-scrollbar flex min-w-0 gap-1.5 overflow-x-auto sm:flex-wrap sm:overflow-visible"
+								className="mui-tabs -mx-3 px-3"
 							>
 								{hasQuickPads ? (
 									<TabsTab
@@ -1484,12 +1502,7 @@ export function KasirPosWorkspace({
 										onClick={() => {
 											if (isSearching) setSearch("");
 										}}
-										className={cn(
-											"inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors",
-											isSearching
-												? "border-[var(--border-default)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] hover:border-[var(--border-strong)]"
-												: "border-[var(--border-strong)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] hover:border-[var(--brand-primary)] data-[selected]:border-transparent data-[selected]:[background:var(--gradient-brand)] data-[selected]:text-white data-[selected]:shadow-[var(--shadow-brand)]",
-										)}
+										className={cn("mui-tab", isSearching && "opacity-75")}
 									>
 										<TabsTabIcon>
 											<LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1503,12 +1516,7 @@ export function KasirPosWorkspace({
 									onClick={() => {
 										if (isSearching) setSearch("");
 									}}
-									className={cn(
-										"inline-flex min-h-11 shrink-0 items-center rounded-xl border px-3 text-xs font-semibold transition-colors",
-										isSearching
-											? "border-[var(--border-default)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] hover:border-[var(--border-strong)]"
-											: "border-[var(--border-default)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] hover:border-[var(--border-strong)] data-[selected]:border-transparent data-[selected]:[background:var(--gradient-brand)] data-[selected]:text-white data-[selected]:shadow-[0_6px_16px_-8px_rgba(176,46,83,0.55)]",
-									)}
+									className={cn("mui-tab", isSearching && "opacity-75")}
 								>
 									Semua Barang ({activeProducts.length})
 								</TabsTab>
@@ -1522,12 +1530,7 @@ export function KasirPosWorkspace({
 											onClick={() => {
 												if (isSearching) setSearch("");
 											}}
-											className={cn(
-												"inline-flex min-h-11 shrink-0 items-center rounded-xl border px-3 text-xs font-semibold transition-colors",
-												isSearching
-													? "border-[var(--border-default)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] hover:border-[var(--border-strong)]"
-													: "border-[var(--border-default)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] hover:border-[var(--border-strong)] data-[selected]:border-transparent data-[selected]:[background:var(--gradient-brand)] data-[selected]:text-white data-[selected]:shadow-[var(--shadow-brand)]",
-											)}
+											className={cn("mui-tab", isSearching && "opacity-75")}
 										>
 											{cat.name} ({count})
 										</TabsTab>
@@ -1540,7 +1543,7 @@ export function KasirPosWorkspace({
 							<TabsPanel value="QUICK_PAD" className="space-y-2.5">
 								{isSearching ? (
 									<div className="space-y-2.5">
-										<p className="text-xs font-semibold text-[var(--ink-muted)]">
+										<p className="text-xs font-semibold text-[var(--mui-text-muted)]">
 											Hasil pencarian "{search.trim()}" dari seluruh katalog (
 											{filteredProducts.length} barang)
 										</p>
@@ -1549,13 +1552,13 @@ export function KasirPosWorkspace({
 								) : (
 									<>
 										<div className="flex flex-wrap items-center justify-between gap-2">
-											<p className="text-xs font-semibold text-[var(--ink-muted)]">
+											<p className="text-xs font-semibold text-[var(--mui-text-muted)]">
 												Quick-Pad 1-Tap: ketuk langsung masuk keranjang
 											</p>
 											<UiButton
 												type="button"
 												onClick={() => selectTab("ALL")}
-												className="min-h-9 rounded-md px-2 text-xs font-bold text-[var(--brand-primary-text)] hover:bg-[var(--brand-tint)]"
+												className="mui-btn mui-btn-sm mui-btn-quiet px-2.5 text-xs font-semibold text-[var(--mui-primary-text)] lg:min-h-9"
 											>
 												Lihat Katalog Lengkap
 											</UiButton>
@@ -1595,35 +1598,34 @@ export function KasirPosWorkspace({
 														type="button"
 														onClick={() => handleQuickPadTap(qp)}
 														className={cn(
-															"flex min-h-[88px] flex-col justify-between rounded-2xl border p-3 text-left shadow-[var(--shadow-soft)] transition-colors active:scale-[0.98]",
-															inCartUnits > 0
-																? "border-[var(--accent-profit)] [background:var(--pastel-mint-wash)]"
-																: "border-[var(--border-default)] [background:var(--pastel-card)] hover:border-[var(--brand-primary)] hover:[background:var(--pastel-rose-wash)]",
+															"mui-sheet mui-sheet-interactive flex min-h-[88px] flex-col justify-between p-3 text-left",
+															inCartUnits > 0 &&
+																"bg-[var(--mui-success-surface)] shadow-[inset_0_1px_0_var(--mui-highlight),0_0_0_1.5px_var(--mui-success-line),0_3px_8px_-3px_var(--mui-shade-2)]",
 														)}
 													>
 														<div className="flex w-full items-start justify-between gap-1.5">
-															<span className="line-clamp-2 text-sm font-bold leading-snug text-[var(--ink-primary)]">
+															<span className="line-clamp-2 text-sm font-bold leading-snug text-[var(--mui-text-strong)]">
 																{qp.label}
 															</span>
 															{inCartUnits > 0 ? (
 																<>
 																	{" "}
-																	<span className="font-num shrink-0 rounded-md [background:var(--gradient-profit)] px-1.5 py-0.5 text-[11px] font-bold text-white">
+																	<span className="mui-badge mui-badge-profit font-num min-h-5 shrink-0 px-1.5 py-0 text-[11px]">
 																		x{inCartUnits}
 																	</span>
 																</>
 															) : null}
 														</div>{" "}
 														<div className="mt-2 flex w-full items-baseline justify-between gap-1">
-															<span className="font-num text-sm font-bold text-[var(--brand-primary-text)]">
+															<span className="font-num text-sm font-bold text-[var(--mui-primary-text)]">
 																{displayPrice}
 															</span>{" "}
 															{prod?.isLowStock ? (
-																<span className="rounded-md bg-[var(--warn-bg)] px-1.5 py-0.5 text-[11px] font-bold text-[var(--warn-text)]">
+																<span className="mui-badge mui-badge-warn min-h-5 px-1.5 py-0 text-[11px]">
 																	Tipis
 																</span>
 															) : unit ? (
-																<span className="truncate rounded-md bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--ink-muted)]">
+																<span className="mui-badge min-h-5 max-w-[55%] truncate px-1.5 py-0 text-[11px] font-medium">
 																	{qp.presetMode === "BULK_RUPIAH"
 																		? "Curah"
 																		: unit.unitName}
@@ -1640,7 +1642,7 @@ export function KasirPosWorkspace({
 						) : null}
 
 						<TabsPanel value="ALL" className="space-y-2.5">
-							<p className="text-xs font-semibold text-[var(--ink-muted)]">
+							<p className="text-xs font-semibold text-[var(--mui-text-muted)]">
 								{isSearching
 									? `Hasil pencarian "${search.trim()}" dari seluruh katalog (${filteredProducts.length} barang)`
 									: `Menampilkan semua barang (${filteredProducts.length})`}
@@ -1650,7 +1652,7 @@ export function KasirPosWorkspace({
 
 						{catalog.categories.map((cat) => (
 							<TabsPanel key={cat.id} value={cat.id} className="space-y-2.5">
-								<p className="text-xs font-semibold text-[var(--ink-muted)]">
+								<p className="text-xs font-semibold text-[var(--mui-text-muted)]">
 									{isSearching
 										? `Hasil pencarian "${search.trim()}" dari seluruh katalog (${filteredProducts.length} barang)`
 										: `Kategori ${cat.name} (${filteredProducts.length} barang)`}
@@ -1665,7 +1667,7 @@ export function KasirPosWorkspace({
 					aria-label="Panel keranjang kasir"
 					className="hidden lg:col-span-4 lg:block"
 				>
-					<div className="flex flex-col rounded-2xl border border-[var(--border-default)] [background:var(--pastel-card)] p-3.5 shadow-[var(--shadow-soft)] lg:sticky lg:top-[4.25rem] lg:max-h-[calc(100dvh-5.25rem)]">
+					<div className="mui-sheet flex flex-col p-3.5 lg:sticky lg:top-[4.25rem] lg:max-h-[calc(100dvh-5.25rem)]">
 						{/* Unmount desktop controls while the mobile drawer is open so only one set of cart controls exists in the DOM. */}
 						{!mobileCartOpen ? renderCartLedger("desktop") : null}
 					</div>
@@ -1676,11 +1678,14 @@ export function KasirPosWorkspace({
 				<Drawer
 					side="bottom"
 					open={mobileCartOpen}
-					onOpenChange={setMobileCartOpen}
+					onOpenChange={(open) => {
+						if (open) setDrawerProductId(null);
+						setMobileCartOpen(open);
+					}}
 				>
 					{cart.length > 0 ? (
 						<div className="fixed inset-x-3 bottom-18 z-20 lg:hidden">
-							<DrawerTrigger className="flex min-h-14 w-full items-center justify-between rounded-2xl [background:var(--gradient-profit)] px-4 py-3 text-white shadow-[var(--shadow-profit)] hover:[background:var(--gradient-profit-hover)]">
+							<DrawerTrigger className="mui-btn mui-btn-lg mui-btn-accent min-h-14 w-full justify-between px-4 py-3">
 								<span className="flex items-center gap-2 text-sm font-bold">
 									<ShoppingCart className="h-5 w-5" aria-hidden="true" />
 									Buka Keranjang ({cart.length} item)
@@ -1696,21 +1701,21 @@ export function KasirPosWorkspace({
 						<div className="flex shrink-0 flex-col items-center pt-2.5">
 							<div
 								aria-hidden="true"
-								className="h-1.5 w-11 rounded-full bg-[var(--border-strong)]"
+								className="h-1.5 w-11 rounded-full bg-[var(--mui-line-strong)]"
 							/>
 						</div>
 						<div className="flex shrink-0 items-center justify-between gap-2 px-4 pt-2 pb-2">
 							<div>
-								<DrawerTitle className="text-base font-bold text-[var(--ink-primary)]">
+								<DrawerTitle className="text-base font-bold tracking-tight text-[var(--mui-text-strong)]">
 									Ringkasan Belanja
 								</DrawerTitle>
-								<DrawerDescription className="text-xs text-[var(--ink-muted)]">
+								<DrawerDescription className="text-xs text-[var(--mui-text-muted)]">
 									Periksa item lalu pilih pembayaran di bawah.
 								</DrawerDescription>
 							</div>
 							<DrawerClose
 								aria-label="Tutup keranjang belanja"
-								className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--border-default)] text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
+								className="mui-btn mui-btn-quiet mui-btn-square"
 							>
 								<X className="h-4 w-4" aria-hidden="true" />
 							</DrawerClose>
@@ -1720,118 +1725,257 @@ export function KasirPosWorkspace({
 				</Drawer>
 			) : null}
 
-			<Dialog
-				controller={bulkDialog}
+			<Drawer
+				side="bottom"
+				open={Boolean(drawerProduct)}
 				onOpenChange={(open) => {
-					if (open) {
-						setBulkNominalInput("10000");
+					if (!open) {
+						setDrawerProductId(null);
 					}
 				}}
 			>
-				<DialogBackdrop />
-				<DialogContent<KasirProduct> keepMounted>
-					{(state) => {
-						const product = state.payload;
-						const estimate = formatBulkEstimate(
-							bulkNominalInput,
-							product,
-							pricingTier,
-						);
-						return (
-							<>
-								<div className="flex items-start justify-between gap-3 border-b border-[var(--border-default)] [background:var(--pastel-rose-wash)] px-5 py-4">
-									<div>
-										<DialogTitle className="text-base font-bold text-[var(--ink-primary)]">
-											{product
-												? `Penjualan Curah: ${product.name}`
-												: "Penjualan Curah Rupiah"}
-										</DialogTitle>
-										<DialogDescription className="mt-0.5 text-xs text-[var(--ink-muted)]">
-											Masukkan nominal Rupiah yang dibeli pelanggan, sistem
-											menghitung takaran dan HPP otomatis.
-										</DialogDescription>
+				<DrawerBackdrop />
+				<DrawerContent>
+					{drawerProduct ? (
+						<>
+							<div className="flex shrink-0 flex-col items-center pt-2.5">
+								<div
+									aria-hidden="true"
+									className="h-1.5 w-11 rounded-full bg-[var(--mui-line-strong)]"
+								/>
+							</div>
+
+							<div className="flex shrink-0 items-start justify-between gap-3 border-b border-[var(--mui-line-hair)] px-4 pt-2 pb-3 sm:px-5">
+								<div className="min-w-0">
+									<div className="flex flex-wrap items-center gap-1.5">
+										<DrawerTitle className="text-base font-bold tracking-tight text-[var(--mui-text-strong)]">
+											{drawerProduct.name}
+										</DrawerTitle>
+										{drawerProduct.categoryId &&
+										categoryNameById.get(drawerProduct.categoryId) ? (
+											<span className="mui-badge min-h-5 px-1.5 py-0 text-[11px] font-medium">
+												{categoryNameById.get(drawerProduct.categoryId)}
+											</span>
+										) : null}
+										{drawerProduct.isLowStock ? (
+											<StatusBadge tone="warn">Menipis</StatusBadge>
+										) : null}
 									</div>
-									{state.open ? (
-										<DialogClose
-											aria-label="Tutup dialog curah"
-											className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--border-default)] text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
-										>
-											<X className="h-4 w-4" aria-hidden="true" />
-										</DialogClose>
-									) : null}
+									<DrawerDescription className="font-num mt-0.5 text-xs text-[var(--mui-text-muted)]">
+										Stok: {drawerProduct.tierBreakdownText} (
+										{drawerProduct.stockQtyDisplay}) · Tarif{" "}
+										{pricingTier === "MEMBER" ? "Langganan" : "Umum"}
+									</DrawerDescription>
 								</div>
+								<DrawerClose
+									aria-label="Tutup pilihan satuan"
+									className="mui-btn mui-btn-quiet mui-btn-square"
+								>
+									<X className="h-4 w-4" aria-hidden="true" />
+								</DrawerClose>
+							</div>
 
-								{state.open ? (
-									<>
-										<div className="space-y-3 p-5">
-											<Field className="space-y-1.5">
-												<FieldLabel className="text-sm font-semibold text-[var(--ink-primary)]">
-													Nominal Beli Curah (Rp)
-												</FieldLabel>
-												<Input
-													type="text"
-													inputMode="numeric"
-													value={bulkNominalInput}
-													onValueChange={(val) =>
-														setBulkNominalInput(val.replace(/[^0-9]/g, ""))
-													}
-													className="font-num min-h-11 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-lg font-bold text-[var(--ink-primary)]"
-												/>
-												{estimate ? (
-													<FieldDescription className="font-num rounded-lg [background:var(--pastel-mint-wash)] px-2.5 py-1.5 text-xs font-semibold text-[var(--accent-profit-text)]">
-														{estimate}
-													</FieldDescription>
-												) : null}
-											</Field>
+							<div className="flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-5">
+								<div className="space-y-2">
+									<p className="text-xs font-semibold text-[var(--mui-text-muted)]">
+										Pilih Satuan
+									</p>
+									<ul className="space-y-2">
+										{drawerProduct.units
+											.filter((u) => u.isSellable)
+											.map((u) => {
+												const activePrice =
+													pricingTier === "MEMBER" && u.priceMemberIdr
+														? u.priceMemberIdr
+														: u.priceRegularIdr;
+												const qtyInCart =
+													Number(
+														cartUnitQtyMap.get(`${drawerProduct.id}:${u.id}`) ??
+															0n,
+													) / 1000;
+												const hasMemberDiscount =
+													pricingTier === "MEMBER" &&
+													u.priceMemberIdr !== null &&
+													u.priceMemberIdr !== u.priceRegularIdr;
 
-											<div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-												{BULK_PRESETS.map((preset) => (
-													<UiButton
-														key={preset.value}
-														type="button"
-														onClick={() => setBulkNominalInput(preset.value)}
+												return (
+													<li
+														key={u.id}
 														className={cn(
-															"font-num min-h-11 rounded-xl border text-xs font-bold transition-colors",
-															bulkNominalInput === preset.value
-																? "border-transparent [background:var(--gradient-brand)] text-white"
-																: "border-[var(--border-strong)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] hover:border-[var(--brand-primary)]",
+															"mui-sheet mui-sheet-flat flex items-center justify-between gap-3 rounded-[calc(var(--mui-radius-control-lg)*var(--corner-scale))] px-3.5 py-2.5",
+															qtyInCart > 0 &&
+																"bg-[var(--mui-success-surface)] shadow-[0_0_0_1px_var(--mui-success-line)]",
 														)}
 													>
-														<span className="sr-only">Nominal </span>
-														{preset.short}
-													</UiButton>
-												))}
+														<div className="min-w-0">
+															<p className="text-sm font-bold text-[var(--mui-text-strong)]">
+																{u.unitName}
+															</p>
+															<p className="mt-0.5 flex flex-wrap items-baseline gap-1.5">
+																<span className="font-num text-sm font-bold text-[var(--mui-primary-text)]">
+																	{formatIdrString(activePrice)}
+																</span>
+																{hasMemberDiscount ? (
+																	<span className="font-num text-xs text-[var(--mui-text-muted)] line-through">
+																		{formatIdrString(u.priceRegularIdr)}
+																	</span>
+																) : null}
+															</p>
+														</div>
+
+														{qtyInCart > 0 ? (
+															<div className="flex shrink-0 items-center gap-1.5">
+																<UiButton
+																	type="button"
+																	aria-label={`Kurangi 1 ${u.unitName} ${drawerProduct.name}`}
+																	onClick={() =>
+																		decrementUnitInCart(drawerProduct.id, u.id)
+																	}
+																	className="mui-btn mui-btn-sm h-11 w-11 p-0"
+																>
+																	<Minus
+																		className="h-4 w-4"
+																		aria-hidden="true"
+																	/>
+																</UiButton>
+																<span className="font-num min-w-8 text-center text-sm font-bold text-[var(--mui-text-strong)]">
+																	{qtyInCart}
+																</span>
+																<UiButton
+																	type="button"
+																	aria-label={`Tambah 1 ${u.unitName} ${drawerProduct.name}`}
+																	onClick={() =>
+																		addUnitToCart(drawerProduct, u)
+																	}
+																	className="mui-btn mui-btn-sm mui-btn-primary h-11 w-11 p-0"
+																>
+																	<Plus
+																		className="h-4 w-4"
+																		aria-hidden="true"
+																	/>
+																</UiButton>
+															</div>
+														) : (
+															<UiButton
+																type="button"
+																onClick={() => addUnitToCart(drawerProduct, u)}
+																className="mui-btn mui-btn-sm mui-btn-primary shrink-0 px-3.5 text-xs"
+															>
+																<Plus
+																	className="h-3.5 w-3.5"
+																	aria-hidden="true"
+																/>
+																<span>Tambah</span>
+																<span className="sr-only">
+																	{" "}
+																	{drawerProduct.name} {u.unitName}
+																</span>
+															</UiButton>
+														)}
+													</li>
+												);
+											})}
+									</ul>
+								</div>
+
+								{drawerProduct.productType === "BULK_CURAH" ? (
+									<div className="mui-tray space-y-3 p-3.5">
+										<div className="flex items-center justify-between gap-2">
+											<div className="flex items-center gap-2">
+												<Scale
+													className="h-4 w-4 text-[var(--mui-success)]"
+													aria-hidden="true"
+												/>
+												<h3 className="text-sm font-bold text-[var(--mui-text-strong)]">
+													Penjualan Curah: {drawerProduct.name}
+												</h3>
 											</div>
+											{(cartBulkCountMap.get(drawerProduct.id) ?? 0) > 0 ? (
+												<span className="mui-badge mui-badge-profit font-num min-h-5 px-1.5 py-0 text-[11px]">
+													x{cartBulkCountMap.get(drawerProduct.id)} curah
+												</span>
+											) : null}
 										</div>
 
-										<div className="flex flex-wrap justify-end gap-2 border-t border-[var(--border-default)] bg-[var(--bg-subtle)]/50 px-5 py-3">
-											<DialogClose className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 text-sm font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]">
-												Batal Curah
-											</DialogClose>
-											<DialogClose
-												value="add"
-												action={() => {
-													if (!product) return;
-													const cleaned = bulkNominalInput.replace(
-														/[^0-9]/g,
-														"",
-													);
-													if (cleaned && BigInt(cleaned) > 0n) {
-														addBulkRupiahToCart(product, BigInt(cleaned));
-													}
-												}}
-												className="inline-flex min-h-11 items-center justify-center rounded-xl [background:var(--gradient-profit)] px-4 text-sm font-bold text-white hover:[background:var(--gradient-profit-hover)]"
-											>
-												Masukkan Curah ke Keranjang
-											</DialogClose>
+										<Field className="space-y-1.5">
+											<FieldLabel className="text-xs font-semibold text-[var(--mui-text-strong)]">
+												Nominal Beli Curah (Rp)
+											</FieldLabel>
+											<Input
+												type="text"
+												inputMode="numeric"
+												value={bulkNominalInput}
+												onValueChange={(val) =>
+													setBulkNominalInput(val.replace(/[^0-9]/g, ""))
+												}
+												className="mui-input font-num text-base font-bold"
+											/>
+											{(() => {
+												const estimate = formatBulkEstimate(
+													bulkNominalInput,
+													drawerProduct,
+													pricingTier,
+												);
+												return estimate ? (
+													<FieldDescription className="mui-alert mui-alert-profit font-num px-3 py-2 text-xs font-semibold">
+														{estimate}
+													</FieldDescription>
+												) : null;
+											})()}
+										</Field>
+
+										<div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+											{BULK_PRESETS.map((preset) => (
+												<UiButton
+													key={preset.value}
+													type="button"
+													onClick={() => setBulkNominalInput(preset.value)}
+													className={cn(
+														"mui-btn mui-btn-sm font-num px-2 text-xs",
+														bulkNominalInput === preset.value &&
+															"mui-btn-primary",
+													)}
+												>
+													<span className="sr-only">Nominal </span>
+													{preset.short}
+												</UiButton>
+											))}
 										</div>
-									</>
+
+										<UiButton
+											type="button"
+											onClick={() => {
+												const cleaned = bulkNominalInput.replace(/[^0-9]/g, "");
+												if (cleaned && BigInt(cleaned) > 0n) {
+													addBulkRupiahToCart(drawerProduct, BigInt(cleaned));
+													setDrawerProductId(null);
+												}
+											}}
+											className="mui-btn mui-btn-md mui-btn-accent w-full"
+										>
+											Masukkan Curah ke Keranjang
+										</UiButton>
+									</div>
 								) : null}
-							</>
-						);
-					}}
-				</DialogContent>
-			</Dialog>
+							</div>
+
+							<div className="flex shrink-0 items-center justify-between gap-3 border-t border-[var(--mui-line-hair)] bg-[var(--mui-surface-tray)] px-4 py-3 sm:px-5">
+								<div className="min-w-0">
+									<p className="text-xs text-[var(--mui-text-muted)]">
+										Keranjang ({cart.length} item)
+									</p>
+									<p className="font-num text-sm font-bold text-[var(--mui-text-strong)]">
+										{formatIdrString(cartTotalIdr)}
+									</p>
+								</div>
+								<DrawerClose className="mui-btn mui-btn-md mui-btn-primary">
+									Selesai
+								</DrawerClose>
+							</div>
+						</>
+					) : null}
+				</DrawerContent>
+			</Drawer>
 		</div>
 	);
 }

@@ -387,27 +387,21 @@ export function CatalogWorkspace({
 
 			{feedback ? (
 				<output
-					className={`block rounded-[10px] border p-3 text-sm font-semibold ${
-						feedback.tone === "profit"
-							? "border-[var(--accent-profit)] bg-[var(--accent-tint)] text-[var(--accent-profit-text)]"
-							: "border-[var(--brand-primary)] bg-[var(--danger-bg)] text-[var(--danger-text)]"
+					className={`mui-alert block font-semibold ${
+						feedback.tone === "profit" ? "mui-alert-profit" : "mui-alert-danger"
 					}`}
 				>
 					{feedback.text}
 				</output>
 			) : null}
 
-			<div className="flex flex-wrap gap-2" role="tablist">
+			<div className="mui-tabs" role="tablist">
 				<button
 					type="button"
 					role="tab"
 					aria-selected={tab === "PRODUCTS"}
 					onClick={() => setTab("PRODUCTS")}
-					className={`min-h-11 rounded-lg border px-4 text-sm font-bold ${
-						tab === "PRODUCTS"
-							? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white"
-							: "border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--ink-primary)]"
-					}`}
+					className="mui-tab"
 				>
 					Master Produk ({data.products.length})
 				</button>
@@ -416,16 +410,9 @@ export function CatalogWorkspace({
 					role="tab"
 					aria-selected={tab === "QUICKPAD"}
 					onClick={() => setTab("QUICKPAD")}
-					className={`min-h-11 rounded-lg border px-4 text-sm font-bold ${
-						tab === "QUICKPAD"
-							? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white"
-							: "border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--ink-primary)]"
-					}`}
+					className="mui-tab"
 				>
-					<SlidersHorizontal
-						className="mr-1.5 inline h-4 w-4"
-						aria-hidden="true"
-					/>
+					<SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
 					Editor Quick-Pad ({quickPadDraft.length}/30)
 				</button>
 			</div>
@@ -472,36 +459,33 @@ export function CatalogWorkspace({
 						/>
 					) : (
 						<div className="overflow-x-auto">
-							<table className="w-full min-w-[820px] border-collapse text-sm">
+							<table className="mui-table min-w-[820px]">
 								<thead>
-									<tr className="border-b border-[var(--border-default)] bg-[var(--bg-subtle)] text-left text-xs text-[var(--ink-muted)]">
-										<th className="px-3 py-2.5">Produk &amp; Kategori</th>
-										<th className="px-3 py-2.5">Pecahan Stok Rak</th>
-										<th className="px-3 py-2.5 text-right">HPP / Dasar</th>
-										<th className="px-3 py-2.5 text-right">Nilai Aset Stok</th>
-										<th className="px-3 py-2.5">Harga Satuan</th>
-										<th className="px-3 py-2.5 text-right">Aksi</th>
+									<tr>
+										<th>Produk &amp; Kategori</th>
+										<th>Pecahan Stok Rak</th>
+										<th className="text-right">HPP / Dasar</th>
+										<th className="text-right">Nilai Aset Stok</th>
+										<th>Harga Satuan</th>
+										<th className="text-right">Aksi</th>
 									</tr>
 								</thead>
 								<tbody>
 									{filtered.map((p) => (
-										<tr
-											key={p.id}
-											className="border-b border-[var(--border-default)] align-top"
-										>
-											<td className="px-3 py-2.5">
-												<p className="font-bold text-[var(--ink-primary)]">
+										<tr key={p.id} className="align-top">
+											<td>
+												<p className="font-bold text-[var(--mui-text-strong)]">
 													{p.name}
 												</p>
-												<p className="font-num text-xs text-[var(--ink-muted)]">
+												<p className="font-num text-xs text-[var(--mui-text-muted)]">
 													{p.skuCode} | {p.categoryName}
 												</p>
 											</td>
-											<td className="px-3 py-2.5">
-												<p className="font-num text-xs font-bold text-[var(--ink-primary)]">
+											<td>
+												<p className="font-num text-xs font-bold text-[var(--mui-text-strong)]">
 													{p.tierBreakdownText}
 												</p>
-												<p className="font-num text-xs text-[var(--ink-muted)]">
+												<p className="font-num text-xs text-[var(--mui-text-muted)]">
 													Total: {p.stockQtyDisplay}
 												</p>
 												{p.isLowStock ? (
@@ -510,13 +494,13 @@ export function CatalogWorkspace({
 													</div>
 												) : null}
 											</td>
-											<td className="font-num px-3 py-2.5 text-right">
+											<td className="font-num text-right text-[var(--mui-text-strong)]">
 												{formatIdrString(p.currentHppPerBaseIdr)}
 											</td>
-											<td className="font-num px-3 py-2.5 text-right font-bold">
+											<td className="font-num text-right font-bold text-[var(--mui-text-strong)]">
 												{formatIdrString(p.stockTotalCostIdr)}
 											</td>
-											<td className="px-3 py-2.5 text-xs">
+											<td className="text-xs">
 												{p.units.map((u) => (
 													<div key={u.id} className="font-num">
 														{u.unitName}: {formatIdrString(u.priceRegularIdr)}
@@ -526,7 +510,7 @@ export function CatalogWorkspace({
 													</div>
 												))}
 											</td>
-											<td className="px-3 py-2.5 text-right">
+											<td className="text-right">
 												<div className="inline-flex gap-1.5">
 													<Button
 														variant="secondary"
@@ -617,7 +601,7 @@ export function CatalogWorkspace({
 							return (
 								<div
 									key={slot.rowKey}
-									className="grid grid-cols-1 gap-2 rounded-lg border border-[var(--border-default)] bg-[var(--bg-canvas)] p-3 md:grid-cols-12"
+									className="mui-well grid grid-cols-1 gap-2 p-3 md:grid-cols-12"
 								>
 									<div className="md:col-span-3">
 										<select
@@ -742,7 +726,7 @@ export function CatalogWorkspace({
 													prev.filter((_, i) => i !== idx),
 												)
 											}
-											className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[var(--border-default)] text-[var(--danger-text)] hover:bg-[var(--danger-bg)]"
+											className="mui-btn mui-btn-danger mui-btn-square"
 										>
 											<Trash2 className="h-4 w-4" aria-hidden="true" />
 										</button>
@@ -784,12 +768,12 @@ export function CatalogWorkspace({
 							className={inputClass}
 						/>
 					</div>
-					<label className="flex min-h-11 items-center gap-2.5 text-sm font-medium text-[var(--ink-primary)]">
+					<label className="mui-well flex min-h-11 items-center gap-2.5 px-3 py-2 text-sm font-medium text-[var(--mui-text-strong)]">
 						<input
 							type="checkbox"
 							checked={catHighRisk}
 							onChange={(e) => setCatHighRisk(e.target.checked)}
-							className="h-5 w-5"
+							className="mui-checkbox"
 						/>
 						Masuk daftar Cycle Count prioritas (barang rawan selisih)
 					</label>
@@ -969,7 +953,7 @@ export function CatalogWorkspace({
 							{unitRows.map((u, idx) => (
 								<div
 									key={u.rowKey}
-									className="grid grid-cols-2 gap-2 rounded-lg border border-[var(--border-default)] bg-[var(--bg-canvas)] p-2.5 sm:grid-cols-6"
+									className="mui-well grid grid-cols-2 gap-2 p-2.5 sm:grid-cols-6"
 								>
 									<div>
 										<label
@@ -1107,7 +1091,7 @@ export function CatalogWorkspace({
 														prev.filter((_, i) => i !== idx),
 													)
 												}
-												className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[var(--border-default)] text-[var(--danger-text)]"
+												className="mui-btn mui-btn-danger mui-btn-square"
 												aria-label="Hapus tier satuan"
 											>
 												<Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -1137,27 +1121,24 @@ export function CatalogWorkspace({
 					</p>
 				) : (
 					<div className="overflow-x-auto">
-						<table className="w-full min-w-[700px] border-collapse text-sm">
+						<table className="mui-table min-w-[700px]">
 							<thead>
-								<tr className="border-b border-[var(--border-default)] bg-[var(--bg-subtle)] text-left text-xs text-[var(--ink-muted)]">
-									<th className="px-3 py-2">Waktu</th>
-									<th className="px-3 py-2">Jenis Mutasi</th>
-									<th className="px-3 py-2 text-right">Perubahan Qty</th>
-									<th className="px-3 py-2 text-right">Saldo Qty</th>
-									<th className="px-3 py-2 text-right">Nilai HPP</th>
-									<th className="px-3 py-2">Pelaku &amp; Catatan</th>
+								<tr>
+									<th>Waktu</th>
+									<th>Jenis Mutasi</th>
+									<th className="text-right">Perubahan Qty</th>
+									<th className="text-right">Saldo Qty</th>
+									<th className="text-right">Nilai HPP</th>
+									<th>Pelaku &amp; Catatan</th>
 								</tr>
 							</thead>
 							<tbody>
 								{movements.map((m) => (
-									<tr
-										key={m.id}
-										className="border-b border-[var(--border-default)]"
-									>
-										<td className="font-num px-3 py-2 text-xs">
+									<tr key={m.id}>
+										<td className="font-num text-xs">
 											{formatDateTimeWib(m.occurredAt)}
 										</td>
-										<td className="px-3 py-2">
+										<td>
 											<StatusBadge
 												tone={
 													m.movementType === "AUTO_BREAK"
@@ -1170,17 +1151,17 @@ export function CatalogWorkspace({
 												{m.movementType}
 											</StatusBadge>
 										</td>
-										<td className="font-num px-3 py-2 text-right font-semibold">
+										<td className="font-num text-right font-semibold text-[var(--mui-text-strong)]">
 											{m.qtyDeltaDisplay} {stockCardProduct?.baseUnitName}
 										</td>
-										<td className="font-num px-3 py-2 text-right">
+										<td className="font-num text-right">
 											{m.stockAfterDisplay} {stockCardProduct?.baseUnitName}
 										</td>
-										<td className="font-num px-3 py-2 text-right">
+										<td className="font-num text-right">
 											{formatIdrString(m.totalCostIdr)}
 										</td>
-										<td className="px-3 py-2 text-xs text-[var(--ink-muted)]">
-											<strong className="text-[var(--ink-primary)]">
+										<td className="text-xs text-[var(--mui-text-muted)]">
+											<strong className="text-[var(--mui-text-strong)]">
 												{m.actorName}
 											</strong>{" "}
 											| {m.notes}

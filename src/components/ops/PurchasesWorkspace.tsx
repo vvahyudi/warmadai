@@ -228,27 +228,21 @@ export function PurchasesWorkspace({
 
 			{feedback ? (
 				<output
-					className={`block rounded-[10px] border p-3 text-sm font-semibold ${
-						feedback.tone === "profit"
-							? "border-[var(--accent-profit)] bg-[var(--accent-tint)] text-[var(--accent-profit-text)]"
-							: "border-[var(--brand-primary)] bg-[var(--danger-bg)] text-[var(--danger-text)]"
+					className={`mui-alert block font-semibold ${
+						feedback.tone === "profit" ? "mui-alert-profit" : "mui-alert-danger"
 					}`}
 				>
 					{feedback.text}
 				</output>
 			) : null}
 
-			<div className="flex flex-wrap gap-2" role="tablist">
+			<div className="mui-tabs" role="tablist">
 				<button
 					type="button"
 					role="tab"
 					aria-selected={tab === "KULAKAN"}
 					onClick={() => setTab("KULAKAN")}
-					className={`min-h-11 rounded-lg border px-4 text-sm font-bold ${
-						tab === "KULAKAN"
-							? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white"
-							: "border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--ink-primary)]"
-					}`}
+					className="mui-tab"
 				>
 					Nota Kulakan ({data.purchases.length}
 					{pendingPurchasesCount > 0
@@ -261,11 +255,7 @@ export function PurchasesWorkspace({
 					role="tab"
 					aria-selected={tab === "SPOILAGE"}
 					onClick={() => setTab("SPOILAGE")}
-					className={`min-h-11 rounded-lg border px-4 text-sm font-bold ${
-						tab === "SPOILAGE"
-							? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white"
-							: "border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--ink-primary)]"
-					}`}
+					className="mui-tab"
 				>
 					Spoilage Log ({data.spoilages.length})
 				</button>
@@ -274,13 +264,9 @@ export function PurchasesWorkspace({
 					role="tab"
 					aria-selected={tab === "SUPPLIER"}
 					onClick={() => setTab("SUPPLIER")}
-					className={`min-h-11 rounded-lg border px-4 text-sm font-bold ${
-						tab === "SUPPLIER"
-							? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white"
-							: "border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--ink-primary)]"
-					}`}
+					className="mui-tab"
 				>
-					<Truck className="mr-1.5 inline h-4 w-4" aria-hidden="true" />
+					<Truck className="h-4 w-4" aria-hidden="true" />
 					Supplier &amp; Sales ({suppliers.length})
 				</button>
 			</div>
@@ -301,48 +287,45 @@ export function PurchasesWorkspace({
 					/>
 				) : (
 					<Card className="overflow-x-auto">
-						<table className="w-full min-w-[780px] border-collapse text-sm">
+						<table className="mui-table min-w-[780px]">
 							<thead>
-								<tr className="border-b border-[var(--border-default)] bg-[var(--bg-subtle)] text-left text-xs text-[var(--ink-muted)]">
-									<th className="px-3 py-2">Nota &amp; Tanggal</th>
-									<th className="px-3 py-2">Supplier / Pembayaran</th>
-									<th className="px-3 py-2 text-right">Total Nota</th>
-									<th className="px-3 py-2 text-right">Belum Dirinci</th>
-									<th className="px-3 py-2">Status</th>
-									<th className="px-3 py-2 text-right">Aksi</th>
+								<tr>
+									<th>Nota &amp; Tanggal</th>
+									<th>Supplier / Pembayaran</th>
+									<th className="text-right">Total Nota</th>
+									<th className="text-right">Belum Dirinci</th>
+									<th>Status</th>
+									<th className="text-right">Aksi</th>
 								</tr>
 							</thead>
 							<tbody>
 								{data.purchases.map((p) => (
-									<tr
-										key={p.id}
-										className="border-b border-[var(--border-default)]"
-									>
-										<td className="px-3 py-2.5">
-											<p className="font-num font-bold text-[var(--ink-primary)]">
+									<tr key={p.id}>
+										<td>
+											<p className="font-num font-bold text-[var(--mui-text-strong)]">
 												{p.invoiceNo}
 											</p>
-											<p className="font-num text-xs text-[var(--ink-muted)]">
+											<p className="font-num text-xs text-[var(--mui-text-muted)]">
 												{formatDateTimeWib(p.purchasedAt)} | {p.actorName}
 											</p>
 										</td>
-										<td className="px-3 py-2.5 text-xs">
-											<p className="font-semibold text-[var(--ink-primary)]">
+										<td className="text-xs">
+											<p className="font-semibold text-[var(--mui-text-strong)]">
 												{p.supplierName}
 											</p>
-											<p className="text-[var(--ink-muted)]">
+											<p className="text-[var(--mui-text-muted)]">
 												{p.paymentType === "CREDIT_SUPPLIER"
 													? `Tempo (JT: ${p.dueDate ?? "-"})`
 													: "Tunai / Dompet"}
 											</p>
 										</td>
-										<td className="font-num px-3 py-2.5 text-right font-bold">
+										<td className="font-num text-right font-bold text-[var(--mui-text-strong)]">
 											{formatIdrString(p.totalInvoiceIdr)}
 										</td>
-										<td className="font-num px-3 py-2.5 text-right font-bold text-[var(--warn-text)]">
+										<td className="font-num text-right font-bold text-[var(--mui-warning)]">
 											{formatIdrString(p.unitemizedRemainingIdr)}
 										</td>
-										<td className="px-3 py-2.5">
+										<td>
 											<StatusBadge
 												tone={
 													p.status === "ITEMIZED"
@@ -359,7 +342,7 @@ export function PurchasesWorkspace({
 														: "Void"}
 											</StatusBadge>
 										</td>
-										<td className="px-3 py-2.5 text-right">
+										<td className="text-right">
 											{p.status === "PENDING_ITEMIZATION" ? (
 												<Button
 													variant="primary"
@@ -370,7 +353,7 @@ export function PurchasesWorkspace({
 													Rinci SKU
 												</Button>
 											) : (
-												<span className="text-xs text-[var(--ink-muted)]">
+												<span className="text-xs text-[var(--mui-text-muted)]">
 													Tercatat di stok
 												</span>
 											)}
@@ -394,35 +377,34 @@ export function PurchasesWorkspace({
 					/>
 				) : (
 					<Card className="overflow-x-auto">
-						<table className="w-full min-w-[680px] border-collapse text-sm">
+						<table className="mui-table min-w-[680px]">
 							<thead>
-								<tr className="border-b border-[var(--border-default)] bg-[var(--bg-subtle)] text-left text-xs text-[var(--ink-muted)]">
-									<th className="px-3 py-2">Waktu</th>
-									<th className="px-3 py-2">Produk</th>
-									<th className="px-3 py-2">Qty Rusak</th>
-									<th className="px-3 py-2">Penyebab</th>
-									<th className="px-3 py-2 text-right">Beban HPP</th>
-									<th className="px-3 py-2">Pelaku &amp; Catatan</th>
+								<tr>
+									<th>Waktu</th>
+									<th>Produk</th>
+									<th>Qty Rusak</th>
+									<th>Penyebab</th>
+									<th className="text-right">Beban HPP</th>
+									<th>Pelaku &amp; Catatan</th>
 								</tr>
 							</thead>
 							<tbody>
 								{data.spoilages.map((s) => (
-									<tr
-										key={s.id}
-										className="border-b border-[var(--border-default)]"
-									>
-										<td className="font-num px-3 py-2 text-xs">
+									<tr key={s.id}>
+										<td className="font-num text-xs">
 											{formatDateTimeWib(s.occurredAt)}
 										</td>
-										<td className="px-3 py-2 font-semibold">{s.productName}</td>
-										<td className="font-num px-3 py-2">{s.qtyDisplay}</td>
-										<td className="px-3 py-2">
+										<td className="font-semibold text-[var(--mui-text-strong)]">
+											{s.productName}
+										</td>
+										<td className="font-num">{s.qtyDisplay}</td>
+										<td>
 											<StatusBadge tone="warn">{s.reason}</StatusBadge>
 										</td>
-										<td className="font-num px-3 py-2 text-right font-bold text-[var(--danger-text)]">
+										<td className="font-num text-right font-bold text-[var(--mui-danger)]">
 											{formatIdrString(s.hppLossIdr)}
 										</td>
-										<td className="px-3 py-2 text-xs text-[var(--ink-muted)]">
+										<td className="text-xs text-[var(--mui-text-muted)]">
 											{s.actorName} | {s.notes}
 										</td>
 									</tr>
@@ -470,37 +452,34 @@ export function PurchasesWorkspace({
 						/>
 					) : (
 						<div className="overflow-x-auto">
-							<table className="w-full min-w-[660px] border-collapse text-sm">
+							<table className="mui-table min-w-[660px]">
 								<thead>
-									<tr className="border-b border-[var(--border-default)] bg-[var(--bg-subtle)] text-left text-xs text-[var(--ink-muted)]">
-										<th className="px-3 py-2">Supplier / Agen</th>
-										<th className="px-3 py-2">Sales &amp; Kontak</th>
-										<th className="px-3 py-2">Tempo Default</th>
-										<th className="px-3 py-2 text-right">Sisa Utang</th>
-										<th className="px-3 py-2 text-right">Aksi</th>
+									<tr>
+										<th>Supplier / Agen</th>
+										<th>Sales &amp; Kontak</th>
+										<th>Tempo Default</th>
+										<th className="text-right">Sisa Utang</th>
+										<th className="text-right">Aksi</th>
 									</tr>
 								</thead>
 								<tbody>
 									{suppliers.map((s) => {
 										const hasDebt = BigInt(s.outstandingPayableIdr) > 0n;
 										return (
-											<tr
-												key={s.id}
-												className="border-b border-[var(--border-default)]"
-											>
-												<td className="px-3 py-2.5 font-bold text-[var(--ink-primary)]">
+											<tr key={s.id}>
+												<td className="font-bold text-[var(--mui-text-strong)]">
 													{s.name}
 												</td>
-												<td className="px-3 py-2.5 text-xs text-[var(--ink-muted)]">
+												<td className="text-xs text-[var(--mui-text-muted)]">
 													{s.salesRepName || "-"} | {s.phone || "-"}
 												</td>
-												<td className="font-num px-3 py-2.5 text-xs">
+												<td className="font-num text-xs">
 													{s.defaultTermDays} hari
 												</td>
-												<td className="font-num px-3 py-2.5 text-right font-bold">
+												<td className="font-num text-right font-bold text-[var(--mui-text-strong)]">
 													{formatIdrString(s.outstandingPayableIdr)}
 												</td>
-												<td className="px-3 py-2.5 text-right">
+												<td className="text-right">
 													{hasDebt ? (
 														<Button
 															variant="accent"
@@ -593,7 +572,7 @@ export function PurchasesWorkspace({
 			>
 				<div className="grid grid-cols-1 gap-4 md:grid-cols-12">
 					<div className="space-y-3 md:col-span-4">
-						<div className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3">
+						<div className="mui-well p-3">
 							<p className="text-xs font-semibold text-[var(--ink-muted)]">
 								Foto Nota Kulakan
 							</p>
@@ -661,7 +640,7 @@ export function PurchasesWorkspace({
 							return (
 								<div
 									key={row.rowKey}
-									className="grid grid-cols-1 gap-2 rounded-lg border border-[var(--border-default)] bg-[var(--bg-canvas)] p-2.5 sm:grid-cols-12"
+									className="mui-well grid grid-cols-1 gap-2 p-2.5 sm:grid-cols-12"
 								>
 									<div className="sm:col-span-4">
 										<select
@@ -759,7 +738,7 @@ export function PurchasesWorkspace({
 													prev.filter((_, i) => i !== idx),
 												)
 											}
-											className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[var(--border-default)] text-[var(--danger-text)]"
+											className="mui-btn mui-btn-danger mui-btn-square"
 										>
 											<Trash2 className="h-4 w-4" aria-hidden="true" />
 										</button>

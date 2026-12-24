@@ -173,10 +173,8 @@ function KasirShiftPage() {
 
 			{feedback ? (
 				<output
-					className={`block rounded-[10px] border p-3.5 text-sm font-semibold ${
-						feedback.tone === "profit"
-							? "border-[var(--accent-profit)] bg-[var(--accent-tint)] text-[var(--accent-profit-text)]"
-							: "border-[var(--brand-primary)] bg-[var(--danger-bg)] text-[var(--danger-text)]"
+					className={`mui-alert block font-semibold ${
+						feedback.tone === "profit" ? "mui-alert-profit" : "mui-alert-danger"
 					}`}
 				>
 					{feedback.text}
@@ -267,84 +265,85 @@ function KasirShiftPage() {
 						</div>
 
 						<div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-							<div className="rounded-lg bg-[var(--bg-subtle)] p-3">
-								<p className="text-xs text-[var(--ink-muted)]">Kas Awal</p>
-								<p className="font-num mt-0.5 text-sm font-bold">
+							<div className="mui-well p-3">
+								<p className="text-xs text-[var(--mui-text-muted)]">Kas Awal</p>
+								<p className="font-num mt-0.5 text-sm font-bold text-[var(--mui-text-strong)]">
 									{formatIdrString(activeShift.openingCashIdr)}
 								</p>
 							</div>
-							<div className="rounded-lg bg-[var(--bg-subtle)] p-3">
-								<p className="text-xs text-[var(--ink-muted)]">Jual Tunai</p>
-								<p className="font-num mt-0.5 text-sm font-bold text-[var(--accent-profit-text)]">
+							<div className="mui-well p-3">
+								<p className="text-xs text-[var(--mui-text-muted)]">
+									Jual Tunai
+								</p>
+								<p className="font-num mt-0.5 text-sm font-bold text-[var(--mui-success)]">
 									{formatIdrString(activeShift.cashSalesIdr)}
 								</p>
 							</div>
-							<div className="rounded-lg bg-[var(--bg-subtle)] p-3">
-								<p className="text-xs text-[var(--ink-muted)]">Jual QRIS</p>
-								<p className="font-num mt-0.5 text-sm font-bold">
+							<div className="mui-well p-3">
+								<p className="text-xs text-[var(--mui-text-muted)]">
+									Jual QRIS
+								</p>
+								<p className="font-num mt-0.5 text-sm font-bold text-[var(--mui-text-strong)]">
 									{formatIdrString(activeShift.qrisSalesIdr)}
 								</p>
 							</div>
-							<div className="rounded-lg bg-[var(--bg-subtle)] p-3">
-								<p className="text-xs text-[var(--ink-muted)]">Jual Kasbon</p>
-								<p className="font-num mt-0.5 text-sm font-bold text-[var(--warn-text)]">
+							<div className="mui-well p-3">
+								<p className="text-xs text-[var(--mui-text-muted)]">
+									Jual Kasbon
+								</p>
+								<p className="font-num mt-0.5 text-sm font-bold text-[var(--mui-warning)]">
 									{formatIdrString(activeShift.kasbonSalesIdr)}
 								</p>
 							</div>
 						</div>
 
-						<div className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] p-3.5">
-							<p className="text-xs font-semibold text-[var(--ink-muted)]">
+						<div className="mui-tray p-4">
+							<p className="text-xs font-semibold text-[var(--mui-text-muted)]">
 								Estimasi Kas Laci Seharusnya (Termasuk Kulakan, Opex, & Setoran)
 							</p>
-							<p className="font-num mt-1 text-2xl font-bold text-[var(--ink-primary)]">
+							<p className="font-num mt-1 text-2xl font-bold tracking-tight text-[var(--mui-text-strong)]">
 								{formatIdrString(activeShift.expectedDrawerCashIdr)}
 							</p>
 						</div>
 
 						<div className="space-y-2">
-							<h3 className="text-sm font-bold text-[var(--ink-primary)]">
+							<h3 className="text-sm font-bold text-[var(--mui-text-strong)]">
 								Transaksi Shift Ini
 							</h3>
 							{activeShift.sales.length === 0 ? (
-								<p className="text-sm text-[var(--ink-muted)]">
+								<p className="text-sm text-[var(--mui-text-muted)]">
 									Belum ada penjualan di shift ini.
 								</p>
 							) : (
 								<div className="overflow-x-auto">
-									<table className="w-full min-w-[520px] border-collapse text-sm">
+									<table className="mui-table min-w-[520px]">
 										<thead>
-											<tr className="border-b border-[var(--border-default)] bg-[var(--bg-subtle)] text-left text-xs text-[var(--ink-muted)]">
-												<th className="px-2.5 py-2">Nota</th>
-												<th className="px-2.5 py-2">Bayar</th>
-												<th className="px-2.5 py-2 text-right">Total</th>
-												<th className="px-2.5 py-2">Status</th>
-												<th className="px-2.5 py-2 text-right">Aksi</th>
+											<tr>
+												<th>Nota</th>
+												<th>Bayar</th>
+												<th className="text-right">Total</th>
+												<th>Status</th>
+												<th className="text-right">Aksi</th>
 											</tr>
 										</thead>
 										<tbody>
 											{activeShift.sales.map((s) => (
-												<tr
-													key={s.id}
-													className="border-b border-[var(--border-default)]"
-												>
-													<td className="font-num px-2.5 py-2 text-xs font-semibold">
+												<tr key={s.id}>
+													<td className="font-num text-xs font-semibold text-[var(--mui-text-strong)]">
 														{s.receiptNo}
 													</td>
-													<td className="px-2.5 py-2 text-xs">
-														{s.paymentMethod}
-													</td>
-													<td className="font-num px-2.5 py-2 text-right font-semibold">
+													<td className="text-xs">{s.paymentMethod}</td>
+													<td className="font-num text-right font-semibold text-[var(--mui-text-strong)]">
 														{formatIdrString(s.totalIdr)}
 													</td>
-													<td className="px-2.5 py-2">
+													<td>
 														<StatusBadge
 															tone={s.status === "POSTED" ? "profit" : "danger"}
 														>
 															{s.status === "POSTED" ? "Sah" : "Void"}
 														</StatusBadge>
 													</td>
-													<td className="px-2.5 py-2 text-right">
+													<td className="text-right">
 														{s.status === "POSTED" ? (
 															<button
 																type="button"
@@ -355,7 +354,7 @@ function KasirShiftPage() {
 																		totalIdr: s.totalIdr,
 																	})
 																}
-																className="inline-flex min-h-9 items-center gap-1 rounded-md border border-[var(--brand-primary)] px-2.5 text-xs font-semibold text-[var(--danger-text)] hover:bg-[var(--danger-bg)]"
+																className="mui-btn mui-btn-sm mui-btn-danger px-2.5 text-xs lg:min-h-9"
 															>
 																<Ban
 																	className="h-3.5 w-3.5"
@@ -364,7 +363,7 @@ function KasirShiftPage() {
 																Void
 															</button>
 														) : (
-															<span className="text-xs text-[var(--ink-muted)]">
+															<span className="text-xs text-[var(--mui-text-muted)]">
 																{s.voidReason}
 															</span>
 														)}
@@ -405,22 +404,20 @@ function KasirShiftPage() {
 						</div>
 
 						<div
-							className={`rounded-lg border p-3 ${
-								previewVariance === 0n
-									? "border-[var(--accent-profit)] bg-[var(--accent-tint)]"
-									: "border-[var(--warn-border)] bg-[var(--warn-bg)]"
+							className={`mui-alert flex-col items-start gap-1 ${
+								previewVariance === 0n ? "mui-alert-profit" : "mui-alert-warn"
 							}`}
 						>
-							<p className="text-xs font-semibold text-[var(--ink-muted)]">
+							<p className="text-xs font-semibold">
 								Selisih Kas Fisik vs Sistem
 							</p>
-							<p className="font-num text-lg font-bold text-[var(--ink-primary)]">
+							<p className="font-num text-lg font-bold text-[var(--mui-text-strong)]">
 								{previewVariance === 0n
 									? "Rp 0 (Cocok / Pas)"
 									: formatIdrString(previewVariance)}
 							</p>
 							{previewVariance !== 0n ? (
-								<p className="mt-1 text-xs text-[var(--ink-primary)]">
+								<p className="text-xs text-[var(--mui-text-strong)]">
 									Selisih dicatat sebagai Selisih Kas Shift (bukan biaya
 									operasional) untuk audit Tutup Buku.
 								</p>
@@ -459,42 +456,39 @@ function KasirShiftPage() {
 					Riwayat Shift Terakhir
 				</h2>
 				<div className="overflow-x-auto">
-					<table className="w-full min-w-[640px] border-collapse text-sm">
+					<table className="mui-table min-w-[640px]">
 						<thead>
-							<tr className="border-b border-[var(--border-default)] bg-[var(--bg-subtle)] text-left text-xs text-[var(--ink-muted)]">
-								<th className="px-3 py-2">Shift</th>
-								<th className="px-3 py-2">Penjaga</th>
-								<th className="px-3 py-2">Buka / Tutup</th>
-								<th className="px-3 py-2 text-right">Kas Awal</th>
-								<th className="px-3 py-2 text-right">Kas Fisik Akhir</th>
-								<th className="px-3 py-2 text-right">Selisih</th>
+							<tr>
+								<th>Shift</th>
+								<th>Penjaga</th>
+								<th>Buka / Tutup</th>
+								<th className="text-right">Kas Awal</th>
+								<th className="text-right">Kas Fisik Akhir</th>
+								<th className="text-right">Selisih</th>
 							</tr>
 						</thead>
 						<tbody>
 							{data.recentShifts.map((s) => (
-								<tr
-									key={s.id}
-									className="border-b border-[var(--border-default)]"
-								>
-									<td className="px-3 py-2 font-semibold">
+								<tr key={s.id}>
+									<td className="font-semibold text-[var(--mui-text-strong)]">
 										{s.shiftLabel.replace("_", " ")}
 									</td>
-									<td className="px-3 py-2">{s.keeperName}</td>
-									<td className="font-num px-3 py-2 text-xs">
+									<td>{s.keeperName}</td>
+									<td className="font-num text-xs">
 										{formatDateTimeWib(s.openedAt)}
 										{s.closedAt
 											? ` s/d ${formatDateTimeWib(s.closedAt)}`
 											: " (Aktif)"}
 									</td>
-									<td className="font-num px-3 py-2 text-right">
+									<td className="font-num text-right">
 										{formatIdrString(s.openingCashIdr)}
 									</td>
-									<td className="font-num px-3 py-2 text-right">
+									<td className="font-num text-right">
 										{s.actualClosingCashIdr
 											? formatIdrString(s.actualClosingCashIdr)
 											: "-"}
 									</td>
-									<td className="font-num px-3 py-2 text-right font-semibold">
+									<td className="font-num text-right font-semibold text-[var(--mui-text-strong)]">
 										{s.cashVarianceIdr
 											? formatIdrString(s.cashVarianceIdr)
 											: "-"}

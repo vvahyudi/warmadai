@@ -152,7 +152,7 @@ function KasirPosPage() {
 			openShiftAction={
 				<Link
 					to="/kasir/shift"
-					className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl [background:var(--gradient-brand)] px-4 py-2 text-sm font-bold text-white shadow-[var(--shadow-brand)] hover:[background:var(--gradient-brand-hover)]"
+					className="mui-btn mui-btn-primary mui-btn-sm shrink-0"
 				>
 					Buka Shift Sekarang
 				</Link>

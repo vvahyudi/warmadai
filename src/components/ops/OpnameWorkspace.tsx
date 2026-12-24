@@ -300,10 +300,8 @@ export function OpnameWorkspace({
 
 			{feedback ? (
 				<output
-					className={`block rounded-[10px] border p-3 text-sm font-semibold ${
-						feedback.tone === "profit"
-							? "border-[var(--accent-profit)] bg-[var(--accent-tint)] text-[var(--accent-profit-text)]"
-							: "border-[var(--brand-primary)] bg-[var(--danger-bg)] text-[var(--danger-text)]"
+					className={`mui-alert block font-semibold ${
+						feedback.tone === "profit" ? "mui-alert-profit" : "mui-alert-danger"
 					}`}
 				>
 					{feedback.text}
@@ -327,70 +325,74 @@ export function OpnameWorkspace({
 			) : (
 				<div className="space-y-4">
 					<div className="flex flex-wrap gap-2">
-						{opnames.slice(0, 8).map((o) => (
-							<button
-								key={o.id}
-								type="button"
-								onClick={() => setSelectedOpnameId(o.id)}
-								className={`min-h-11 rounded-lg border px-3 py-1.5 text-left text-xs font-semibold ${
-									activeOrSelectedId === o.id
-										? "border-[var(--brand-primary)] bg-[var(--brand-tint)] text-[var(--brand-primary-text)]"
-										: "border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--ink-primary)]"
-								}`}
-							>
-								<div className="flex items-center gap-1.5">
-									<span>
-										{o.opnameMode === "FULL_OPNAME"
-											? "Full Opname"
-											: "Cycle Count"}{" "}
-										({o.status})
-									</span>
-									{o.isEmergencyPost ? (
-										<span className="rounded bg-[var(--warn-bg)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--warn-text)]">
-											Darurat
+						{opnames.slice(0, 8).map((o) => {
+							const selected = activeOrSelectedId === o.id;
+							return (
+								<button
+									key={o.id}
+									type="button"
+									aria-pressed={selected}
+									onClick={() => setSelectedOpnameId(o.id)}
+									className={`mui-sheet-interactive min-h-11 rounded-[calc(var(--mui-radius-control)*var(--corner-scale))] px-3 py-2 text-left text-xs font-semibold ${
+										selected
+											? "bg-[var(--mui-surface-raised)] text-[var(--mui-primary-text)] shadow-[inset_0_1px_0_var(--mui-highlight),0_0_0_1.5px_var(--mui-primary),0_4px_12px_-4px_rgba(124,58,237,0.28)]"
+											: "bg-[var(--mui-surface-tray)] text-[var(--mui-text-strong)] shadow-[inset_0_0_0_var(--mui-contour-width)_var(--mui-line-contour)] hover:bg-[var(--mui-surface-raised)]"
+									}`}
+								>
+									<div className="flex items-center gap-1.5">
+										<span>
+											{o.opnameMode === "FULL_OPNAME"
+												? "Full Opname"
+												: "Cycle Count"}{" "}
+											({o.status})
 										</span>
-									) : null}
-								</div>
-								<div className="font-num text-[11px] text-[var(--ink-muted)]">
-									{formatDateTimeWib(o.startedAt)} | Selisih{" "}
-									{formatIdrString(o.totalVarianceIdr)}
-								</div>
-							</button>
-						))}
+										{o.isEmergencyPost ? (
+											<span className="mui-badge mui-badge-warn min-h-5 px-1.5 py-0 text-[10px]">
+												Darurat
+											</span>
+										) : null}
+									</div>
+									<div className="font-num text-[11px] text-[var(--mui-text-muted)]">
+										{formatDateTimeWib(o.startedAt)} | Selisih{" "}
+										{formatIdrString(o.totalVarianceIdr)}
+									</div>
+								</button>
+							);
+						})}
 					</div>
 
 					{loadingDetail ? (
 						<LoadingPanel label="Memuat lembar hitung multi-satuan..." />
 					) : detail ? (
 						<Card className="space-y-4">
-							<div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border-default)] pb-3">
-								<div className="space-y-2">
-									<div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-5">
-										<div>
-											<p className="text-xs text-[var(--ink-muted)]">
+							<div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--mui-line-hair)] pb-4">
+								<div className="min-w-0 flex-1 space-y-2.5">
+									<div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+										<div className="mui-well p-3">
+											<p className="text-xs text-[var(--mui-text-muted)]">
 												Nilai Teoritis Sistem
 											</p>
-											<p className="font-num text-base font-bold">
+											<p className="font-num mt-0.5 text-base font-bold text-[var(--mui-text-strong)]">
 												{formatIdrString(detail.totalTheoreticalValueIdr)}
 											</p>
 										</div>
-										<div>
-											<p className="text-xs text-[var(--ink-muted)]">
+										<div className="mui-well p-3">
+											<p className="text-xs text-[var(--mui-text-muted)]">
 												Nilai Fisik Riil
 											</p>
-											<p className="font-num text-base font-bold text-[var(--accent-profit-text)]">
+											<p className="font-num mt-0.5 text-base font-bold text-[var(--mui-success)]">
 												{formatIdrString(detail.totalPhysicalValueIdr)}
 											</p>
 										</div>
-										<div>
-											<p className="text-xs text-[var(--ink-muted)]">
+										<div className="mui-well p-3">
+											<p className="text-xs text-[var(--mui-text-muted)]">
 												Total Selisih Opname
 											</p>
 											<p
-												className={`font-num text-base font-bold ${
+												className={`font-num mt-0.5 text-base font-bold ${
 													BigInt(detail.totalVarianceIdr) < 0n
-														? "text-[var(--danger-text)]"
-														: "text-[var(--accent-profit-text)]"
+														? "text-[var(--mui-danger)]"
+														: "text-[var(--mui-success)]"
 												}`}
 											>
 												{formatIdrString(detail.totalVarianceIdr)}
@@ -482,10 +484,7 @@ export function OpnameWorkspace({
 										detail.status === "DRAFT";
 									const varVal = BigInt(line.varianceValueIdr);
 									return (
-										<div
-											key={line.id}
-											className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-canvas)] p-3"
-										>
+										<div key={line.id} className="mui-well p-3">
 											<div className="flex flex-wrap items-start justify-between gap-2">
 												<div>
 													<p className="font-bold text-[var(--ink-primary)]">
@@ -608,7 +607,7 @@ export function OpnameWorkspace({
 			>
 				<div className="space-y-3">
 					{detail ? (
-						<div className="grid grid-cols-3 gap-2 rounded-lg border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3 text-xs">
+						<div className="mui-well grid grid-cols-3 gap-2 p-3 text-xs">
 							<div>
 								<p className="text-[var(--ink-muted)]">Teoritis</p>
 								<p className="font-num font-bold text-[var(--ink-primary)]">

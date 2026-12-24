@@ -129,7 +129,7 @@ function JuraganDompetPage() {
 			</div>
 
 			{feedback ? (
-				<output className="block rounded-[10px] border border-[var(--accent-profit)] bg-[var(--accent-tint)] p-3 text-sm font-semibold text-[var(--accent-profit-text)]">
+				<output className="mui-alert mui-alert-profit block font-semibold">
 					{feedback}
 				</output>
 			) : null}
@@ -137,10 +137,10 @@ function JuraganDompetPage() {
 			<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
 				{data.wallets.map((w) => (
 					<Card key={w.id}>
-						<p className="text-xs font-semibold text-[var(--ink-muted)]">
+						<p className="text-xs font-medium text-[var(--mui-text-muted)]">
 							{w.name}
 						</p>
-						<p className="font-num mt-1 text-xl font-bold text-[var(--ink-primary)]">
+						<p className="font-num mt-1 text-xl font-bold tracking-tight text-[var(--mui-text-strong)]">
 							{formatIdrString(w.balanceIdr)}
 						</p>
 					</Card>
@@ -148,21 +148,21 @@ function JuraganDompetPage() {
 			</div>
 
 			{data.pendingTransitoris.length > 0 ? (
-				<Card className="space-y-3 border-[var(--warn-border)] bg-[var(--warn-bg)]/40">
-					<h2 className="text-base font-bold text-[var(--warn-text)]">
+				<div className="mui-alert mui-alert-warn flex-col items-stretch gap-3 p-4">
+					<h2 className="text-base font-bold">
 						Konfirmasi Setoran Transitoris ({data.pendingTransitoris.length})
 					</h2>
 					<div className="space-y-2">
 						{data.pendingTransitoris.map((p) => (
 							<div
 								key={p.id}
-								className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] p-3"
+								className="mui-sheet mui-sheet-flat flex flex-wrap items-center justify-between gap-3 p-3"
 							>
 								<div>
-									<p className="font-num text-base font-bold text-[var(--ink-primary)]">
+									<p className="font-num text-base font-bold text-[var(--mui-text-strong)]">
 										{formatIdrString(p.amountIdr)}
 									</p>
-									<p className="text-xs text-[var(--ink-muted)]">
+									<p className="text-xs text-[var(--mui-text-muted)]">
 										Disetor oleh {p.actorName} pada{" "}
 										{formatDateTimeWib(p.occurredAt)} | {p.notes}
 									</p>
@@ -189,12 +189,12 @@ function JuraganDompetPage() {
 							</div>
 						))}
 					</div>
-				</Card>
+				</div>
 			) : null}
 
 			<Card className="space-y-3">
 				<div className="flex flex-wrap items-center justify-between gap-2">
-					<h2 className="text-base font-bold text-[var(--ink-primary)]">
+					<h2 className="text-base font-bold tracking-tight text-[var(--mui-text-strong)]">
 						Riwayat Buku Besar Imutabel
 					</h2>
 					<div className="flex flex-wrap gap-1.5">
@@ -202,10 +202,8 @@ function JuraganDompetPage() {
 							type="button"
 							onClick={() => setWalletFilter("ALL")}
 							aria-pressed={walletFilter === "ALL"}
-							className={`min-h-10 rounded-lg border px-3 text-xs font-semibold ${
-								walletFilter === "ALL"
-									? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white"
-									: "border-[var(--border-default)] bg-[var(--bg-subtle)]"
+							className={`mui-btn mui-btn-sm ${
+								walletFilter === "ALL" ? "mui-btn-primary" : ""
 							}`}
 						>
 							Semua Dompet
@@ -216,10 +214,8 @@ function JuraganDompetPage() {
 								type="button"
 								onClick={() => setWalletFilter(code)}
 								aria-pressed={walletFilter === code}
-								className={`min-h-10 rounded-lg border px-3 text-xs font-semibold ${
-									walletFilter === code
-										? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white"
-										: "border-[var(--border-default)] bg-[var(--bg-subtle)]"
+								className={`mui-btn mui-btn-sm ${
+									walletFilter === code ? "mui-btn-primary" : ""
 								}`}
 							>
 								{WALLET_LABELS[code]}
@@ -229,32 +225,29 @@ function JuraganDompetPage() {
 				</div>
 
 				<div className="overflow-x-auto">
-					<table className="w-full min-w-[780px] border-collapse text-sm">
+					<table className="mui-table min-w-[780px]">
 						<thead>
-							<tr className="border-b border-[var(--border-default)] bg-[var(--bg-subtle)] text-left text-xs text-[var(--ink-muted)]">
-								<th className="px-3 py-2">Waktu</th>
-								<th className="px-3 py-2">Dompet</th>
-								<th className="px-3 py-2">Klasifikasi</th>
-								<th className="px-3 py-2 text-right">Mutasi</th>
-								<th className="px-3 py-2 text-right">Saldo Akhir</th>
-								<th className="px-3 py-2">Pelaku & Keterangan</th>
+							<tr>
+								<th>Waktu</th>
+								<th>Dompet</th>
+								<th>Klasifikasi</th>
+								<th className="text-right">Mutasi</th>
+								<th className="text-right">Saldo Akhir</th>
+								<th>Pelaku & Keterangan</th>
 							</tr>
 						</thead>
 						<tbody>
 							{data.transactions.map((t) => {
 								const isPositive = BigInt(t.amountSignedIdr) >= 0n;
 								return (
-									<tr
-										key={t.id}
-										className="border-b border-[var(--border-default)]"
-									>
-										<td className="font-num px-3 py-2 text-xs">
+									<tr key={t.id}>
+										<td className="font-num text-xs">
 											{formatDateTimeWib(t.occurredAt)}
 										</td>
-										<td className="px-3 py-2 text-xs font-semibold">
+										<td className="text-xs font-semibold text-[var(--mui-text-strong)]">
 											{t.walletName}
 										</td>
-										<td className="px-3 py-2">
+										<td>
 											<StatusBadge
 												tone={
 													t.txType.includes("INTERNAL_TRANSFER")
@@ -271,20 +264,20 @@ function JuraganDompetPage() {
 											</StatusBadge>
 										</td>
 										<td
-											className={`font-num px-3 py-2 text-right font-bold ${
+											className={`font-num text-right font-bold ${
 												isPositive
-													? "text-[var(--accent-profit-text)]"
-													: "text-[var(--danger-text)]"
+													? "text-[var(--mui-success)]"
+													: "text-[var(--mui-danger)]"
 											}`}
 										>
 											{isPositive ? "+" : ""}
 											{formatIdrString(t.amountSignedIdr)}
 										</td>
-										<td className="font-num px-3 py-2 text-right">
+										<td className="font-num text-right text-[var(--mui-text-strong)]">
 											{formatIdrString(t.balanceAfterIdr)}
 										</td>
-										<td className="px-3 py-2 text-xs text-[var(--ink-muted)]">
-											<strong className="text-[var(--ink-primary)]">
+										<td className="text-xs text-[var(--mui-text-muted)]">
+											<strong className="text-[var(--mui-text-strong)]">
 												{t.actorName}
 											</strong>{" "}
 											| {t.notes}

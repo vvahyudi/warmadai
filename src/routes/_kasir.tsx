@@ -15,11 +15,10 @@ import {
 	LogOut,
 	RefreshCw,
 	ShoppingBag,
-	Wifi,
 	WifiOff,
 	Zap,
 } from "lucide-react";
-import { Button, StatusBadge, ThemeSwitch } from "#/components/ui";
+import { Button, cn, StatusBadge, ThemeSwitch } from "#/components/ui";
 import { clearOfflineStorage } from "#/lib/offline-db";
 import { useOfflineSync } from "#/lib/sync-engine";
 import { getSessionFn, logoutFn } from "#/server/fn/auth.fn";
@@ -103,24 +102,22 @@ function KasirLayout() {
 
 	return (
 		<div className="flex min-h-dvh flex-col bg-transparent">
-			<header className="sticky top-0 z-30 border-b border-[var(--border-default)] [background:var(--pastel-header)] shadow-[var(--shadow-soft)]">
+			<header className="mui-navbar sticky top-0 z-30">
 				<div className="mx-auto flex min-h-14 max-w-[1440px] flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-4">
 					<div className="flex items-center gap-2.5">
 						<Link
 							to="/kasir"
-							className="flex items-center gap-2 rounded-xl pr-1"
+							className="flex items-center gap-2 rounded-lg pr-1"
 						>
-							<span className="flex h-9 w-9 items-center justify-center rounded-xl [background:var(--gradient-brand-orchid)] text-sm font-bold text-white shadow-[var(--shadow-brand)]">
-								W
-							</span>
-							<span className="text-base font-bold tracking-tight text-[var(--ink-primary)]">
+							<span className="mui-brand-mark h-9 w-9 text-sm">W</span>
+							<span className="text-base font-bold tracking-tight text-[var(--mui-text-strong)]">
 								WARMADAI
 							</span>
 						</Link>
 
 						<div className="hidden items-center gap-2 sm:flex">
 							{activeShift ? (
-								<StatusBadge tone="profit">
+								<StatusBadge tone="profit" dot>
 									Shift: {activeShift.shiftLabel.replace("_", " ")} (
 									{activeShift.keeperName.split(" ")[0]})
 								</StatusBadge>
@@ -134,7 +131,7 @@ function KasirLayout() {
 
 					<nav
 						aria-label="Navigasi Mode Kasir"
-						className="hidden items-center gap-1 md:flex"
+						className="mui-tray hidden items-center gap-1 p-1 md:flex"
 					>
 						{KASIR_NAV.map((item) => {
 							const Icon = item.icon;
@@ -145,12 +142,14 @@ function KasirLayout() {
 								<Link
 									key={item.to}
 									to={item.to}
+									activeOptions={{ exact: item.exact }}
 									aria-current={isActive ? "page" : undefined}
-									className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors ${
+									className={cn(
+										"inline-flex min-h-10 items-center gap-2 rounded-[calc(var(--mui-radius-control-sm)*var(--corner-scale))] px-3 py-1.5 text-sm transition-all",
 										isActive
-											? "[background:var(--gradient-brand)] text-white shadow-[var(--shadow-brand)]"
-											: "text-[var(--ink-primary)] hover:[background:var(--pastel-rose-wash)]"
-									}`}
+											? "bg-[var(--mui-surface-raised)] font-semibold text-[var(--mui-primary-text)] shadow-[var(--mui-shadow-raised)]"
+											: "font-medium text-[var(--mui-text-muted)] hover:text-[var(--mui-text-strong)]",
+									)}
 								>
 									<Icon className="h-4 w-4" aria-hidden="true" />
 									{item.label}
@@ -162,8 +161,7 @@ function KasirLayout() {
 					<div className="flex items-center gap-1.5 sm:gap-2">
 						<div className="flex items-center gap-1.5">
 							{isOnline ? (
-								<StatusBadge tone="profit">
-									<Wifi className="h-3.5 w-3.5" aria-hidden="true" />
+								<StatusBadge tone="profit" dot>
 									<span className="hidden sm:inline">Online</span>
 								</StatusBadge>
 							) : (
@@ -192,10 +190,7 @@ function KasirLayout() {
 						<ThemeSwitch compact />
 
 						{session.role === "JURAGAN" ? (
-							<Link
-								to="/juragan"
-								className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
-							>
+							<Link to="/juragan" className="mui-btn mui-btn-sm">
 								<LayoutDashboard className="h-4 w-4" aria-hidden="true" />
 								<span className="hidden sm:inline">Mode Juragan</span>
 							</Link>
@@ -206,7 +201,7 @@ function KasirLayout() {
 							onClick={() => void handleLogout()}
 							aria-label="Ganti akun atau keluar"
 							title={`Keluar (${session.displayName})`}
-							className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--border-default)] px-3 py-2 text-sm font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
+							className="mui-btn mui-btn-sm"
 						>
 							<LogOut className="h-4 w-4" aria-hidden="true" />
 							<span className="hidden lg:inline">Aplusan</span>
@@ -215,7 +210,7 @@ function KasirLayout() {
 				</div>
 
 				{lastSyncNote ? (
-					<div className="border-t border-[var(--border-default)] bg-[var(--accent-tint)] px-4 py-1.5 text-center text-xs font-semibold text-[var(--accent-profit-text)]">
+					<div className="border-t border-[var(--mui-line-hair)] bg-[var(--mui-success-surface)] px-4 py-1.5 text-center text-xs font-semibold text-[var(--mui-success)]">
 						{lastSyncNote}
 					</div>
 				) : null}
@@ -227,7 +222,7 @@ function KasirLayout() {
 
 			<nav
 				aria-label="Navigasi Bawah Kasir"
-				className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border-default)] [background:var(--pastel-header)] px-1.5 pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_20px_-14px_rgba(34,24,60,0.22)] md:hidden"
+				className="mui-tabbar fixed inset-x-0 bottom-0 z-30 px-1.5 pb-[env(safe-area-inset-bottom)] md:hidden"
 			>
 				<div className="grid grid-cols-5 gap-1 py-1.5">
 					{KASIR_NAV.map((item) => {
@@ -239,12 +234,14 @@ function KasirLayout() {
 							<Link
 								key={item.to}
 								to={item.to}
+								activeOptions={{ exact: item.exact }}
 								aria-current={isActive ? "page" : undefined}
-								className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[11px] font-semibold transition-colors ${
+								className={cn(
+									"flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-[calc(var(--mui-radius-control-sm)*var(--corner-scale))] px-1 text-[11px] transition-all",
 									isActive
-										? "[background:var(--gradient-brand)] text-white shadow-[var(--shadow-brand)]"
-										: "text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
-								}`}
+										? "bg-[var(--mui-surface-raised)] font-semibold text-[var(--mui-primary-text)] shadow-[var(--mui-shadow-raised)]"
+										: "font-medium text-[var(--mui-text-muted)] hover:text-[var(--mui-text-strong)]",
+								)}
 							>
 								<Icon className="h-4 w-4" aria-hidden="true" />
 								<span className="truncate">{item.shortLabel}</span>

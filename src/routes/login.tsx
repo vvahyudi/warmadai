@@ -9,6 +9,7 @@ import {
 	cn,
 	ErrorPanel,
 	LoadingPanel,
+	StatusBadge,
 	ThemeSwitch,
 } from "#/components/ui";
 import {
@@ -124,17 +125,15 @@ function LoginPage() {
 
 	return (
 		<div className="flex min-h-dvh flex-col bg-transparent">
-			<header className="border-b border-[var(--border-default)] [background:var(--pastel-header)] px-3 py-2.5 shadow-[var(--shadow-soft)] sm:px-4 sm:py-3">
+			<header className="mui-navbar px-3 py-2.5 sm:px-4 sm:py-3">
 				<div className="mx-auto flex max-w-4xl items-center justify-between gap-2.5">
 					<div className="flex min-w-0 items-center gap-2.5">
-						<div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl [background:var(--gradient-brand-orchid)] text-sm font-bold tracking-wider text-white shadow-[var(--shadow-brand)]">
-							W
-						</div>
+						<div className="mui-brand-mark h-9 w-9 shrink-0 text-sm">W</div>
 						<div className="min-w-0">
-							<p className="truncate text-sm font-bold tracking-tight text-[var(--ink-primary)] sm:text-base">
+							<p className="truncate text-sm font-bold tracking-tight text-[var(--mui-text-strong)] sm:text-base">
 								WARMADAI
 							</p>
-							<p className="truncate text-xs text-[var(--ink-muted)]">
+							<p className="truncate text-xs text-[var(--mui-text-muted)]">
 								{data?.storeName ?? "POS & Buku Kas Warung Madura 24 Jam"}
 							</p>
 						</div>
@@ -159,17 +158,17 @@ function LoginPage() {
 					</div>
 				) : (
 					<div className="grid w-full grid-cols-1 gap-4 md:grid-cols-12 md:gap-6">
-						<Card className="hidden flex-col justify-between gap-5 md:col-span-5 md:flex">
+						<Card className="hidden flex-col justify-between gap-5 p-5 md:col-span-5 md:flex">
 							<div>
-								<h1 className="text-xl font-bold text-[var(--ink-primary)]">
+								<h1 className="text-xl font-bold tracking-tight text-[var(--mui-text-strong)]">
 									Pilih Profil Tugas
 								</h1>
-								<p className="mt-1 text-sm text-[var(--ink-muted)]">
+								<p className="mt-1 text-sm text-[var(--mui-text-muted)]">
 									Setiap shift, penjualan, dan bon pribadi tercatat atas nama
 									akun yang masuk.
 								</p>
 
-								<div className="mt-4 flex flex-col gap-2.5">
+								<div className="mt-4 flex flex-col gap-2">
 									{profiles.map((profile) => {
 										const active = profile.username === selectedUsername;
 										return (
@@ -179,27 +178,22 @@ function LoginPage() {
 												onClick={() => selectProfile(profile.username)}
 												aria-pressed={active}
 												className={cn(
-													"flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-colors",
+													"mui-sheet-interactive flex min-h-14 w-full items-center justify-between gap-3 rounded-[calc(var(--mui-radius-control-lg)*var(--corner-scale))] px-3.5 py-2.5 text-left",
 													active
-														? "border-[var(--brand-primary)] [background:var(--pastel-rose-wash)]"
-														: "border-[var(--border-default)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)]",
+														? "bg-[var(--mui-surface-raised)] shadow-[inset_0_1px_0_var(--mui-highlight),0_0_0_1.5px_var(--mui-primary),0_4px_12px_-4px_rgba(124,58,237,0.28)]"
+														: "bg-[var(--mui-surface-tray)] shadow-[inset_0_0_0_var(--mui-contour-width)_var(--mui-line-contour)] hover:bg-[var(--mui-surface-raised)]",
 												)}
 											>
 												<div className="min-w-0">
-													<p className="truncate text-sm font-bold text-[var(--ink-primary)]">
+													<p className="truncate text-sm font-bold text-[var(--mui-text-strong)]">
 														{profile.displayName}
 													</p>
-													<p className="text-xs text-[var(--ink-muted)]">
+													<p className="text-xs text-[var(--mui-text-muted)]">
 														@{profile.username}
 													</p>
 												</div>
-												<span
-													className={cn(
-														"inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold",
-														profile.role === "JURAGAN"
-															? "[background:var(--gradient-brand)] text-white"
-															: "bg-[var(--bg-subtle)] text-[var(--ink-primary)]",
-													)}
+												<StatusBadge
+													tone={profile.role === "JURAGAN" ? "ink" : "neutral"}
 												>
 													{profile.role === "JURAGAN" ? (
 														<ShieldCheck
@@ -210,7 +204,7 @@ function LoginPage() {
 														<Store className="h-3.5 w-3.5" aria-hidden="true" />
 													)}
 													{profile.role === "JURAGAN" ? "Juragan" : "Penjaga"}
-												</span>
+												</StatusBadge>
 											</UiButton>
 										);
 									})}
@@ -218,9 +212,9 @@ function LoginPage() {
 							</div>
 
 							{import.meta.env.DEV ? (
-								<div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3 text-xs text-[var(--ink-muted)]">
-									<p className="font-semibold text-[var(--ink-primary)]">
-										PIN Awal Mode Pengembangan:
+								<div className="mui-well p-3 text-xs text-[var(--mui-text-muted)]">
+									<p className="font-semibold text-[var(--mui-text-strong)]">
+										PIN Awal Mode Pengembangan
 									</p>
 									<p className="font-num mt-1">
 										Juragan: 123456 | Rohman: 111111 | Fajar: 222222
@@ -229,14 +223,18 @@ function LoginPage() {
 							) : null}
 						</Card>
 
-						<Card className="mx-auto flex w-full max-w-md flex-col justify-between gap-3.5 p-3.5 sm:p-4 md:col-span-7 md:max-w-none md:gap-5 md:p-5">
+						<Card className="mx-auto flex w-full max-w-md flex-col justify-between gap-3.5 p-4 sm:p-5 md:col-span-7 md:max-w-none md:gap-5 md:p-6">
 							<div className="space-y-3 md:hidden">
 								<div className="flex items-center justify-between gap-2">
-									<h1 className="text-sm font-bold text-[var(--ink-primary)]">
+									<h1 className="text-sm font-bold text-[var(--mui-text-strong)]">
 										Pilih Akun
 									</h1>
 									{selectedProfile ? (
-										<span className="inline-flex items-center gap-1 rounded-md bg-[var(--brand-tint)] px-2 py-0.5 text-[11px] font-bold text-[var(--brand-primary-text)]">
+										<StatusBadge
+											tone={
+												selectedProfile.role === "JURAGAN" ? "ink" : "neutral"
+											}
+										>
 											{selectedProfile.role === "JURAGAN" ? (
 												<ShieldCheck className="h-3 w-3" aria-hidden="true" />
 											) : (
@@ -245,15 +243,16 @@ function LoginPage() {
 											{selectedProfile.role === "JURAGAN"
 												? "Juragan"
 												: "Penjaga"}
-										</span>
+										</StatusBadge>
 									) : null}
 								</div>
 
 								<div
 									className={cn(
+										"mui-tray p-1",
 										profiles.length <= 3
-											? "grid grid-cols-3 gap-1.5"
-											: "no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5",
+											? "grid grid-cols-3 gap-1"
+											: "no-scrollbar flex gap-1 overflow-x-auto",
 									)}
 								>
 									{profiles.map((profile) => {
@@ -265,24 +264,17 @@ function LoginPage() {
 												onClick={() => selectProfile(profile.username)}
 												aria-pressed={active}
 												className={cn(
-													"flex min-h-12 flex-col items-center justify-center rounded-xl border px-2 py-1.5 text-center transition-colors",
+													"flex min-h-12 flex-col items-center justify-center rounded-[calc(var(--mui-radius-control-sm)*var(--corner-scale))] px-2 py-1.5 text-center transition-all",
 													profiles.length > 3 ? "min-w-28 shrink-0" : "min-w-0",
 													active
-														? "border-transparent [background:var(--gradient-brand)] text-white shadow-[var(--shadow-brand)]"
-														: "border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]",
+														? "bg-[var(--mui-surface-raised)] text-[var(--mui-primary-text)] shadow-[var(--mui-shadow-raised)]"
+														: "bg-transparent text-[var(--mui-text-muted)] hover:text-[var(--mui-text-strong)]",
 												)}
 											>
 												<span className="w-full truncate text-xs font-bold leading-tight">
 													{getShortProfileName(profile.displayName)}
 												</span>
-												<span
-													className={cn(
-														"mt-0.5 text-[11px] leading-tight",
-														active
-															? "text-white/90"
-															: "text-[var(--ink-muted)]",
-													)}
-												>
+												<span className="mt-0.5 text-[11px] leading-tight opacity-80">
 													{profile.role === "JURAGAN" ? "Juragan" : "Penjaga"}
 												</span>
 											</UiButton>
@@ -291,27 +283,26 @@ function LoginPage() {
 								</div>
 							</div>
 
-							<div className="border-t border-[var(--border-default)] pt-3 md:border-t-0 md:pt-0">
+							<div className="border-t border-[var(--mui-line-hair)] pt-3 md:border-t-0 md:pt-0">
 								<div className="flex items-center justify-between gap-2">
 									<div className="min-w-0">
-										<h2 className="text-base font-bold text-[var(--ink-primary)] md:text-lg">
+										<h2 className="text-base font-bold tracking-tight text-[var(--mui-text-strong)] md:text-lg">
 											Masukkan PIN 6 Digit
 										</h2>
-										<p className="truncate text-xs text-[var(--ink-muted)] md:text-sm">
+										<p className="truncate text-xs text-[var(--mui-text-muted)] md:text-sm">
 											Akun aktif:{" "}
-											<strong className="text-[var(--ink-primary)]">
+											<strong className="text-[var(--mui-text-strong)]">
 												{selectedProfile?.displayName ?? "-"}
 											</strong>
 										</p>
 									</div>
-									<KeyRound
-										className="h-5 w-5 shrink-0 text-[var(--brand-primary-text)]"
-										aria-hidden="true"
-									/>
+									<span className="mui-well inline-flex h-10 w-10 shrink-0 items-center justify-center text-[var(--mui-primary-text)]">
+										<KeyRound className="h-4 w-4" aria-hidden="true" />
+									</span>
 								</div>
 
 								<output
-									className="mt-3 flex justify-center gap-2 sm:gap-3 md:mt-5"
+									className="mt-4 flex justify-center gap-2 sm:gap-2.5 md:mt-5"
 									aria-label={`PIN terisi ${pin.length} dari 6 digit`}
 								>
 									{[0, 1, 2, 3, 4, 5].map((slot) => {
@@ -320,10 +311,8 @@ function LoginPage() {
 											<div
 												key={slot}
 												className={cn(
-													"font-num flex h-11 w-10 items-center justify-center rounded-xl border-2 text-xl font-bold sm:h-13 sm:w-12",
-													filled
-														? "border-[var(--brand-primary)] bg-[var(--brand-tint)] text-[var(--brand-primary-text)]"
-														: "border-[var(--border-default)] bg-[var(--bg-subtle)] text-transparent",
+													"mui-otp-slot font-num h-12 w-10 text-xl font-bold sm:h-13 sm:w-12",
+													filled ? "mui-otp-slot-filled" : "text-transparent",
 												)}
 											>
 												{filled ? "•" : "0"}
@@ -335,20 +324,20 @@ function LoginPage() {
 								{errorMsg ? (
 									<div
 										role="alert"
-										className="mt-3 rounded-xl border border-[var(--brand-primary)] bg-[var(--danger-bg)] px-3 py-2 text-xs font-medium text-[var(--danger-text)] sm:text-sm"
+										className="mui-alert mui-alert-danger mt-3 py-2.5 text-xs font-medium sm:text-sm"
 									>
 										{errorMsg}
 									</div>
 								) : null}
 
-								<div className="mt-3.5 grid grid-cols-3 gap-2 md:mt-5 md:gap-2.5">
+								<div className="mt-4 grid grid-cols-3 gap-2 md:mt-5 md:gap-2.5">
 									{["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => (
 										<UiButton
 											key={d}
 											type="button"
 											disabled={isSubmitting}
 											onClick={() => appendDigit(d)}
-											className="font-num min-h-12 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] text-lg font-bold text-[var(--ink-primary)] hover:border-[var(--brand-primary)] hover:[background:var(--pastel-rose-wash)] active:scale-[0.98] md:min-h-14 md:text-xl"
+											className="mui-keypad-key font-num min-h-12 text-lg font-bold md:min-h-14 md:text-xl"
 										>
 											{d}
 										</UiButton>
@@ -357,7 +346,7 @@ function LoginPage() {
 										type="button"
 										disabled={isSubmitting}
 										onClick={() => setPin("")}
-										className="min-h-12 rounded-xl border border-[var(--border-default)] bg-[var(--bg-subtle)] text-xs font-semibold text-[var(--ink-primary)] hover:border-[var(--border-strong)] md:min-h-14 md:text-sm"
+										className="mui-keypad-key mui-keypad-key-quiet min-h-12 text-xs font-semibold md:min-h-14 md:text-sm"
 									>
 										Hapus
 									</UiButton>
@@ -365,7 +354,7 @@ function LoginPage() {
 										type="button"
 										disabled={isSubmitting}
 										onClick={() => appendDigit("0")}
-										className="font-num min-h-12 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] text-lg font-bold text-[var(--ink-primary)] hover:border-[var(--brand-primary)] hover:[background:var(--pastel-rose-wash)] active:scale-[0.98] md:min-h-14 md:text-xl"
+										className="mui-keypad-key font-num min-h-12 text-lg font-bold md:min-h-14 md:text-xl"
 									>
 										0
 									</UiButton>
@@ -374,7 +363,7 @@ function LoginPage() {
 										disabled={isSubmitting}
 										onClick={backspace}
 										aria-label="Hapus satu digit terakhir"
-										className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--border-default)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] hover:border-[var(--border-strong)] md:min-h-14"
+										className="mui-keypad-key mui-keypad-key-quiet min-h-12 md:min-h-14"
 									>
 										<Delete className="h-5 w-5" aria-hidden="true" />
 									</UiButton>
@@ -384,8 +373,8 @@ function LoginPage() {
 							<div className="space-y-2">
 								<Button
 									variant="primary"
-									size="md"
-									className="min-h-12 w-full md:min-h-13 md:text-base"
+									size="lg"
+									className="w-full"
 									disabled={pin.length !== 6 || isSubmitting}
 									onClick={() => void handleSubmit(pin)}
 								>
@@ -393,7 +382,7 @@ function LoginPage() {
 								</Button>
 
 								{import.meta.env.DEV ? (
-									<p className="font-num text-center text-[11px] text-[var(--ink-muted)] md:hidden">
+									<p className="font-num text-center text-[11px] text-[var(--mui-text-muted)] md:hidden">
 										Dev PIN: Juragan 123456 | Rohman 111111 | Fajar 222222
 									</p>
 								) : null}

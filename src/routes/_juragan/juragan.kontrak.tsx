@@ -183,48 +183,50 @@ function JuraganKontrakPage() {
 							</div>
 
 							<div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-								<div className="rounded-lg bg-[var(--bg-subtle)] p-2.5">
-									<p className="text-xs text-[var(--ink-muted)]">Total Sewa</p>
-									<p className="font-num text-sm font-bold">
+								<div className="mui-well p-3">
+									<p className="text-xs text-[var(--mui-text-muted)]">
+										Total Sewa
+									</p>
+									<p className="font-num mt-0.5 text-sm font-bold text-[var(--mui-text-strong)]">
 										{formatIdrString(c.totalRentIdr)}
 									</p>
 								</div>
-								<div className="rounded-lg bg-[var(--bg-subtle)] p-2.5">
-									<p className="text-xs text-[var(--ink-muted)]">
+								<div className="mui-well p-3">
+									<p className="text-xs text-[var(--mui-text-muted)]">
 										Amortisasi / Bulan
 									</p>
-									<p className="font-num text-sm font-bold text-[var(--brand-primary-text)]">
+									<p className="font-num mt-0.5 text-sm font-bold text-[var(--mui-text-strong)]">
 										{formatIdrString(c.monthlyAmortizationIdr)}
 									</p>
 								</div>
-								<div className="rounded-lg bg-[var(--bg-subtle)] p-2.5">
-									<p className="text-xs text-[var(--ink-muted)]">
+								<div className="mui-well p-3">
+									<p className="text-xs text-[var(--mui-text-muted)]">
 										Teramortisasi
 									</p>
-									<p className="font-num text-sm font-bold">
+									<p className="font-num mt-0.5 text-sm font-bold text-[var(--mui-text-strong)]">
 										{formatIdrString(c.accumulatedAmortizedIdr)}
 									</p>
 								</div>
 							</div>
 
-							<div className="space-y-1">
-								<div className="flex justify-between text-xs text-[var(--ink-muted)]">
+							<div className="space-y-1.5">
+								<div className="flex justify-between text-xs text-[var(--mui-text-muted)]">
 									<span className="font-num">
 										{c.startDate} s/d {c.endDate} ({c.durationMonths} bln)
 									</span>
-									<span className="font-num font-bold">
+									<span className="font-num font-bold text-[var(--mui-text-strong)]">
 										{c.alert.progressPercent}% berjalan
 									</span>
 								</div>
-								<div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+								<div className="mui-progress">
 									<div
-										className="h-full bg-[var(--brand-primary)]"
+										className="mui-progress-fill"
 										style={{ width: `${c.alert.progressPercent}%` }}
 									/>
 								</div>
 							</div>
 
-							<div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-default)] pt-2.5 text-xs">
+							<div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--mui-line-hair)] pt-3 text-xs">
 								<div className="text-[var(--ink-muted)]">
 									Pembayar:{" "}
 									<strong className="text-[var(--ink-primary)]">

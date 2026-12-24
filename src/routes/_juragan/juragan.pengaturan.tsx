@@ -201,7 +201,7 @@ function JuraganPengaturanPage() {
 			</div>
 
 			{feedback ? (
-				<output className="block rounded-[10px] border border-[var(--accent-profit)] bg-[var(--accent-tint)] p-3 text-sm font-semibold text-[var(--accent-profit-text)]">
+				<output className="mui-alert mui-alert-profit block font-semibold">
 					{feedback}
 				</output>
 			) : null}
@@ -383,52 +383,51 @@ function JuraganPengaturanPage() {
 				</div>
 
 				<div className="overflow-x-auto">
-					<table className="w-full min-w-[660px] border-collapse text-sm">
+					<table className="mui-table min-w-[660px]">
 						<thead>
-							<tr className="border-b border-[var(--border-default)] bg-[var(--bg-subtle)] text-left text-xs text-[var(--ink-muted)]">
-								<th className="px-3 py-2">Nama & Username</th>
-								<th className="px-3 py-2">Peran</th>
-								<th className="px-3 py-2 text-right">Bobot Bagi Hasil</th>
-								<th className="px-3 py-2 text-right">Gaji Pokok / Tetap</th>
-								<th className="px-3 py-2">Status</th>
-								<th className="px-3 py-2 text-right">Aksi</th>
+							<tr>
+								<th>Nama & Username</th>
+								<th>Peran</th>
+								<th className="text-right">Bobot Bagi Hasil</th>
+								<th className="text-right">Gaji Pokok / Tetap</th>
+								<th>Status</th>
+								<th className="text-right">Aksi</th>
 							</tr>
 						</thead>
 						<tbody>
 							{data.users.map((u) => (
-								<tr
-									key={u.id}
-									className="border-b border-[var(--border-default)]"
-								>
-									<td className="px-3 py-2.5">
-										<p className="font-bold">{u.displayName}</p>
-										<p className="font-num text-xs text-[var(--ink-muted)]">
+								<tr key={u.id}>
+									<td>
+										<p className="font-bold text-[var(--mui-text-strong)]">
+											{u.displayName}
+										</p>
+										<p className="font-num text-xs text-[var(--mui-text-muted)]">
 											@{u.username}
 										</p>
 									</td>
-									<td className="px-3 py-2.5">
+									<td>
 										<StatusBadge
-											tone={u.role === "JURAGAN" ? "danger" : "neutral"}
+											tone={u.role === "JURAGAN" ? "ink" : "neutral"}
 										>
 											{u.role}
 										</StatusBadge>
 									</td>
-									<td className="font-num px-3 py-2.5 text-right">
+									<td className="font-num text-right">
 										{u.role === "PENJAGA"
 											? `${u.profitShareWeightBps / 100}%`
 											: "-"}
 									</td>
-									<td className="font-num px-3 py-2.5 text-right">
+									<td className="font-num text-right">
 										{u.role === "PENJAGA"
 											? formatIdrString(u.fixedSalaryIdr)
 											: "-"}
 									</td>
-									<td className="px-3 py-2.5">
+									<td>
 										<StatusBadge tone={u.isActive ? "profit" : "warn"}>
 											{u.isActive ? "Aktif" : "Nonaktif"}
 										</StatusBadge>
 									</td>
-									<td className="px-3 py-2.5 text-right">
+									<td className="text-right">
 										<Button
 											variant="secondary"
 											size="sm"
@@ -469,33 +468,30 @@ function JuraganPengaturanPage() {
 					/>
 				) : (
 					<div className="overflow-x-auto">
-						<table className="w-full min-w-[700px] border-collapse text-sm">
+						<table className="mui-table min-w-[700px]">
 							<thead>
-								<tr className="border-b border-[var(--border-default)] bg-[var(--bg-subtle)] text-left text-xs text-[var(--ink-muted)]">
-									<th className="px-3 py-2">Waktu</th>
-									<th className="px-3 py-2">Pelaku</th>
-									<th className="px-3 py-2">Objek &amp; Aksi</th>
-									<th className="px-3 py-2">Keterangan / Alasan</th>
+								<tr>
+									<th>Waktu</th>
+									<th>Pelaku</th>
+									<th>Objek &amp; Aksi</th>
+									<th>Keterangan / Alasan</th>
 								</tr>
 							</thead>
 							<tbody>
 								{auditLogs.map((log) => (
-									<tr
-										key={log.id}
-										className="border-b border-[var(--border-default)] align-top"
-									>
-										<td className="font-num px-3 py-2 text-xs text-[var(--ink-muted)]">
+									<tr key={log.id} className="align-top">
+										<td className="font-num text-xs text-[var(--mui-text-muted)]">
 											{formatDateTimeWib(log.createdAt)}
 										</td>
-										<td className="px-3 py-2">
-											<p className="text-xs font-bold text-[var(--ink-primary)]">
+										<td>
+											<p className="text-xs font-bold text-[var(--mui-text-strong)]">
 												{log.actorName}
 											</p>
-											<span className="text-[11px] text-[var(--ink-muted)]">
+											<span className="text-[11px] text-[var(--mui-text-muted)]">
 												{log.actorRole === "JURAGAN" ? "Juragan" : "Penjaga"}
 											</span>
 										</td>
-										<td className="px-3 py-2">
+										<td>
 											<StatusBadge
 												tone={
 													log.entityType === "STOCK_OPNAME_EMERGENCY"
@@ -510,7 +506,7 @@ function JuraganPengaturanPage() {
 													: `${log.entityType} (${log.action})`}
 											</StatusBadge>
 										</td>
-										<td className="px-3 py-2 text-xs text-[var(--ink-primary)]">
+										<td className="text-xs text-[var(--mui-text-strong)]">
 											{log.reason || "-"}
 										</td>
 									</tr>
@@ -628,12 +624,12 @@ function JuraganPengaturanPage() {
 							</div>
 						</div>
 					) : null}
-					<label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
+					<label className="mui-well flex min-h-11 items-center gap-2.5 px-3 py-2 text-sm font-semibold text-[var(--mui-text-strong)]">
 						<input
 							type="checkbox"
 							checked={uActive}
 							onChange={(e) => setUActive(e.target.checked)}
-							className="h-5 w-5"
+							className="mui-checkbox"
 						/>
 						Akun Aktif
 					</label>

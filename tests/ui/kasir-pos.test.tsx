@@ -335,13 +335,35 @@ describe("Layar Kasir 24 Jam (ui-sdk)", () => {
 		expect(memberRadio.getAttribute("aria-checked")).toBe("true");
 	});
 
-	test("dialog Penjualan Curah menghitung takaran dan menambahkan item ke keranjang", async () => {
+	test("drawer produk memilih satuan multi-UOM dan Penjualan Curah menghitung takaran ke keranjang", async () => {
 		const user = userEvent.setup();
 		renderWorkspace();
 
 		await user.click(screen.getByRole("tab", { name: /Semua Barang/ }));
+
+		// Uji multi-satuan via Drawer produk
 		await user.click(
-			screen.getByRole("button", { name: /Curah Rp Minyak Goreng Curah/ }),
+			screen.getByRole("button", { name: /Pilih Gudang Garam Surya 12/ }),
+		);
+		await user.click(
+			screen.getByRole("button", {
+				name: /Tambah Gudang Garam Surya 12 Bungkus/,
+			}),
+		);
+		await user.click(
+			screen.getByRole("button", {
+				name: /Tambah Gudang Garam Surya 12 Slop/,
+			}),
+		);
+		await user.click(screen.getByRole("button", { name: "Selesai" }));
+
+		expect(
+			screen.getByRole("status", { name: "Total Bayar" }).textContent,
+		).toBe("Rp 281.000");
+
+		// Uji Penjualan Curah Rupiah via Drawer produk
+		await user.click(
+			screen.getByRole("button", { name: /Pilih Minyak Goreng Curah/ }),
 		);
 
 		expect(
@@ -358,7 +380,7 @@ describe("Layar Kasir 24 Jam (ui-sdk)", () => {
 
 		expect(
 			screen.getByRole("status", { name: "Total Bayar" }).textContent,
-		).toBe("Rp 15.000");
+		).toBe("Rp 296.000");
 	});
 
 	test("dialog Kosongkan Keranjang membatalkan saat Tetap Lanjut dan mengosongkan saat konfirmasi", async () => {
