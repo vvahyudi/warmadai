@@ -1,17 +1,37 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "warmadai",
-  "compatibility_date": "2025-09-02",
+  "compatibility_date": "2026-12-24",
   "compatibility_flags": ["nodejs_compat"],
   "main": "@tanstack/react-start/server-entry",
   "placement": {
     "mode": "targeted",
     "region": "aws:ap-southeast-1"
   },
+  "routes": [
+    {
+      "pattern": "warmadai.aqeelnaseeha.id",
+      "custom_domain": true
+    }
+  ],
+  "vars": {
+    "APP_TIMEZONE": "Asia/Jakarta"
+  },
   "workers_dev": false,
   "preview_urls": false,
   "observability": {
     "enabled": true,
-    "head_sampling_rate": 1
+    "head_sampling_rate": 1,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "persist": true,
+      "invocation_logs": true
+    },
+    "traces": {
+      "enabled": true,
+      "persist": true,
+      "head_sampling_rate": 0.1
+    }
   }
 }
